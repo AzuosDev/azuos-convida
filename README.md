@@ -161,12 +161,18 @@ O tema que a festa já usa continua escolhível mesmo fora do limite: foi a plat
 que o deu como padrão do tipo de festa (`temasPermitidos`).
 
 ## Variáveis de ambiente
-Veja o `.env.example`. Nunca commite `.env*`.
+Veja o `.env.example` — o cabeçalho dele diz quais são obrigatórias e o que cada
+opcional desliga. Nunca commite `.env*`.
+
+## Deploy
+O passo a passo está no [DEPLOY.md](DEPLOY.md): cluster no MongoDB Atlas, Blob store,
+variáveis na Vercel, domínio próprio, aplicação no Mercado Pago Developers, credenciais do
+Google OAuth, primeiro admin — e o checklist de conferência em produção.
 
 ## Roteiro
 O desenvolvimento segue as fases do `PROMPTS.md`. Concluídas: 0, 1, 2, 2.5, 3, 4
-(temas do convite), 5 (confirmação de presença) e 6 (planos, limites, páginas legais
-e SEO). Falta a Fase 7: deploy na Vercel.
+(temas do convite), 5 (confirmação de presença), 6 (planos, limites, páginas legais
+e SEO) e 7 (deploy: `DEPLOY.md` e o checklist de produção).
 
 As páginas `/termos` e `/privacidade` estão marcadas como **rascunho** na própria tela:
 o texto descreve o que o produto faz hoje e ainda precisa de revisão jurídica.
