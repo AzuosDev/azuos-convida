@@ -18,7 +18,13 @@ async function sincronizarGoogle(email: string, nome: string, imagem: string) {
     { email },
     {
       $set: { imagem },
-      $setOnInsert: { nome: nome || email.split("@")[0], email, senhaHash: "", plano: "gratis" },
+      $setOnInsert: {
+        nome: nome || email.split("@")[0],
+        email,
+        senhaHash: "",
+        plano: "gratis",
+        papel: "anfitriao",
+      },
       $addToSet: { provedores: "google" },
     },
     { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
@@ -44,6 +50,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const usuario = await Usuario.findOne({ email }).lean();
         if (!usuario) return null;
         if (!(await conferirSenha(senha, usuario.senhaHash))) return null;
+        // Conta bloqueada pelo admin não entra.
+        if (usuario.bloqueado) return null;
 
         return {
           id: String(usuario._id),
@@ -51,12 +59,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: usuario.email,
           image: usuario.imagem || null,
           plano: usuario.plano,
+          papel: usuario.papel,
         };
       },
     }),
   ],
   callbacks: {
     ...authConfig.callbacks,
+    /** Conta bloqueada pelo admin não entra nem pelo Google. */
+    async signIn({ user, account }) {
+      if (account?.provider !== "google") return true;
+      const email = String(user?.email ?? "").toLowerCase();
+      if (!email) return false;
+      await conectar();
+      const conta = await Usuario.findOne({ email }).select("bloqueado").lean();
+      return !conta?.bloqueado;
+    },
     async jwt({ token, user, account }) {
       // Login pelo Google: o id do token passa a ser o _id do nosso Usuario.
       if (account?.provider === "google" && token.email) {
@@ -69,12 +87,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.sub = String(doc._id);
           token.name = doc.nome;
           token.plano = doc.plano;
+          token.papel = doc.papel;
         }
         return token;
       }
       if (user) {
         token.sub = String(user.id);
         token.plano = user.plano ?? "gratis";
+        token.papel = user.papel ?? "anfitriao";
       }
       return token;
     },

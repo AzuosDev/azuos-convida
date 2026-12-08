@@ -35,6 +35,7 @@ export const SLUGS_RESERVADOS = new Set([
   "robots",
   "sitemap",
   "_next",
+  "nao-encontrado",
 ]);
 
 export const MINIMO_SLUG = 3;

@@ -58,7 +58,7 @@ export default async function PaginaPainel() {
 
   return (
     <>
-      <BarraTopoPainel nome={primeiroNome} />
+      <BarraTopoPainel nome={primeiroNome} admin={usuario.papel === "admin"} />
 
       <main className={`${s.folha} ${s.folhaLarga}`}>
         <div className={s.cabecalhoPagina}>

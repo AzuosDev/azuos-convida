@@ -32,6 +32,9 @@ const EventoSchema = new Schema(
     tema: { type: String, default: "classico-rosa", trim: true },
     anfitriaoId: { type: Schema.Types.ObjectId, ref: "Usuario", index: true },
     publicado: { type: Boolean, default: false, index: true },
+    /** Bloqueado pelo admin (ex: denúncia). Sai do ar mesmo publicado. */
+    bloqueado: { type: Boolean, default: false, index: true },
+    motivoBloqueio: { type: String, trim: true, default: "" },
 
     // Identidade do convite
     titulo: { type: String, trim: true, default: "" },

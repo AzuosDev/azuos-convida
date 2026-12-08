@@ -106,7 +106,12 @@ export function montarPresenteView(
 export const buscarEventoPublicado = cache(
   async (slug: string): Promise<EventoView | null> => {
     await conectar();
-    const doc = await Evento.findOne({ slug: String(slug).toLowerCase(), publicado: true }).lean();
+    // `bloqueado` entra na consulta: evento bloqueado pelo admin sai do ar.
+    const doc = await Evento.findOne({
+      slug: String(slug).toLowerCase(),
+      publicado: true,
+      bloqueado: { $ne: true },
+    }).lean();
     return doc ? montarEventoView(doc as Record<string, any>) : null;
   }
 );

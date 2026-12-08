@@ -5,6 +5,8 @@ import { MiniConvite, PALETA_DO_TIPO } from "@/components/plataforma/ArteConvite
 import AlternarTema from "@/components/plataforma/AlternarTema";
 import Icone, { type NomeIcone } from "@/components/plataforma/Icone";
 import LogoAzuosConvida from "@/components/plataforma/LogoAzuosConvida";
+import { brl } from "@/lib/formato";
+import { listarPlanos, textoLimite } from "@/lib/planos";
 import { TIPOS, TIPOS_EVENTO, type TipoEvento } from "@/lib/tiposEvento";
 import { metadataPlataforma } from "./metadataPlataforma";
 import s from "./page.module.css";
@@ -13,6 +15,11 @@ export const metadata: Metadata = metadataPlataforma(
   "Azuos Convida — convite digital com lista de presentes",
   "Monte o convite, envie o link e receba os presentes por Pix ou cartão direto na sua conta. Para casamento, aniversário, chá de bebê, chá de panela, formatura e festa.",
 );
+
+// A landing lê os planos do banco (model ConfigPlano), então é renderizada a
+// cada visita: o que o admin salvar em /admin/planos aparece na hora, e o
+// build na Vercel não depende do MongoDB para gerar esta página.
+export const dynamic = "force-dynamic";
 
 /** Um ícone por tipo de festa, para a faixa de ocasiões. */
 const ICONE_DO_TIPO: Record<TipoEvento, NomeIcone> = {
@@ -24,7 +31,10 @@ const ICONE_DO_TIPO: Record<TipoEvento, NomeIcone> = {
   festa: "envelope",
 };
 
-export default function Inicio() {
+export default async function Inicio() {
+  // Os planos vêm do banco (model ConfigPlano), editáveis em /admin/planos.
+  const planos = (await listarPlanos()).filter((p) => p.ativo);
+
   return (
     <div className={s.inicio}>
       <header className={s.barra}>
@@ -272,66 +282,71 @@ export default function Inicio() {
 
         {/* ------------------------------ planos ------------------------------ */}
         <section className={`${s.secao} ${s.secaoTopoColado}`} id="planos">
-          <h2 className={s.secaoTitulo}>Comece de graça.</h2>
+          <h2 className={s.secaoTitulo}>Comece de graça. Pague só a festa que for ao ar.</h2>
           <p className={s.secaoTexto}>
             Dá para montar o convite inteiro e mostrar para quem vai ajudar antes de decidir
-            qualquer coisa.
+            qualquer coisa. Sem mensalidade: você paga por evento.
           </p>
 
           <div className={s.planos}>
-            <div className={s.plano}>
-              <h3>Grátis</h3>
-              <div className={s.preco}>R$ 0</div>
-              <p className={s.planoTexto}>Para montar, mostrar e publicar a sua festa.</p>
-              <ul className={s.listaMarca}>
-                <li>
-                  <Icone nome="check" /> Uma festa publicada por vez
-                </li>
-                <li>
-                  <Icone nome="check" /> Até 15 presentes na lista
-                </li>
-                <li>
-                  <Icone nome="check" /> Link azuosconvida.com.br/sua-festa
-                </li>
-                <li>
-                  <Icone nome="check" /> Presentes por Pix e cartão na sua conta
-                </li>
-              </ul>
-              <Link href="/cadastrar" className={`${pa.botao} ${pa.secundario} ${s.planoBotao}`}>
-                Montar sem pagar
-              </Link>
-            </div>
+            {planos.map((plano) => (
+              <div
+                key={plano.chave}
+                className={`${s.plano} ${plano.destaque ? s.planoDestaque : ""}`}
+              >
+                <h3>{plano.nome}</h3>
+                <div className={s.preco}>
+                  {brl(plano.preco)}
+                  <small>{plano.preco === 0 ? "para sempre" : "por evento, sem mensalidade"}</small>
+                </div>
+                {plano.resumo && <p className={s.planoTexto}>{plano.resumo}</p>}
 
-            <div className={`${s.plano} ${s.planoDestaque}`}>
-              <h3>
-                Pro <span className={`${pa.chip} ${pa.chipRoxo}`}>em breve</span>
-              </h3>
-              <div className={s.preco}>
-                Preço a definir <small>sem mensalidade</small>
+                <ul className={s.listaMarca}>
+                  <li>
+                    <Icone nome="check" />{" "}
+                    {plano.limites.eventosAtivos === null
+                      ? "Festas publicadas sem limite"
+                      : plano.limites.eventosAtivos === 1
+                        ? "Uma festa publicada por vez"
+                        : `${plano.limites.eventosAtivos} festas publicadas por vez`}
+                  </li>
+                  <li>
+                    <Icone nome="check" />{" "}
+                    {textoLimite(plano.limites.presentes, "presente na lista", "presentes na lista")}
+                  </li>
+                  <li>
+                    <Icone nome="check" />{" "}
+                    {plano.limites.temas === null
+                      ? "Todos os temas de convite"
+                      : `${plano.limites.temas} tema de convite`}
+                  </li>
+                  {plano.limites.cotas && (
+                    <li>
+                      <Icone nome="check" /> Cotas por presente e valor livre
+                    </li>
+                  )}
+                  <li>
+                    <Icone nome="check" /> Presentes por Pix e cartão na sua conta
+                  </li>
+                  {plano.tiposEvento.length > 0 && (
+                    <li>
+                      <Icone nome="check" />{" "}
+                      {plano.tiposEvento.map((t) => TIPOS[t].rotulo).join(", ")}
+                    </li>
+                  )}
+                </ul>
+
+                <Link
+                  href="/cadastrar"
+                  className={`${pa.botao} ${plano.destaque ? "" : pa.secundario} ${s.planoBotao}`}
+                >
+                  {plano.preco === 0 ? "Montar sem pagar" : `Criar convite de ${plano.nome.toLowerCase()}`}
+                </Link>
               </div>
-              <p className={s.planoTexto}>
-                Para quem tem mais de uma festa ou uma lista grande de presentes.
-              </p>
-              <ul className={s.listaMarca}>
-                <li>
-                  <Icone nome="check" /> Festas e presentes ilimitados
-                </li>
-                <li>
-                  <Icone nome="check" /> Cotas por presente e valor livre
-                </li>
-                <li>
-                  <Icone nome="check" /> Todos os temas de convite
-                </li>
-                <li>
-                  <Icone nome="check" /> Taxa menor da plataforma por presente
-                </li>
-              </ul>
-              <Link href="/cadastrar" className={`${pa.botao} ${s.planoBotao}`}>
-                Criar minha conta
-              </Link>
-            </div>
+            ))}
           </div>
         </section>
+
       </main>
 
       <footer className={s.rodape}>
