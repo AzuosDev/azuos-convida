@@ -70,7 +70,7 @@ async function main() {
   const doc = await Evento.findOneAndUpdate(
     { slug: SLUG },
     { $set: evento },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   );
 
   await Presente.deleteMany({ eventoId: doc._id });
