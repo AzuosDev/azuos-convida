@@ -25,11 +25,22 @@ export async function POST(req: Request) {
       throw new ErroHttp(400, "Imagem muito grande. O limite é 4 MB.");
 
     const extensao = arquivo.type === "image/png" ? "png" : arquivo.type === "image/webp" ? "webp" : "jpg";
-    const blob = await put(`eventos/${usuario.id}/foto.${extensao}`, arquivo, {
-      access: "public",
-      addRandomSuffix: true,
-      contentType: arquivo.type,
-    });
+
+    // O que o Blob recusa (token de outro store, token revogado, store fora do
+    // projeto) volta com o motivo dele, em vez do "erro inesperado" genérico:
+    // sem isso a causa só aparece nos Runtime Logs da Vercel.
+    let blob;
+    try {
+      blob = await put(`eventos/${usuario.id}/foto.${extensao}`, arquivo, {
+        access: "public",
+        addRandomSuffix: true,
+        contentType: arquivo.type,
+      });
+    } catch (e) {
+      console.error("Blob:", e);
+      const motivo = e instanceof Error ? e.message.replace(/^Vercel Blob: /, "") : "";
+      throw new ErroHttp(502, `O Vercel Blob recusou a foto${motivo ? `: ${motivo}` : "."}`);
+    }
 
     return NextResponse.json({ url: blob.url });
   });
