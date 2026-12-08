@@ -63,7 +63,11 @@ export type DefinicaoTema = {
   escuro?: boolean;
 };
 
-export type PropsConvite = { evento: EventoView };
+export type PropsConvite = {
+  evento: EventoView;
+  /** Prévia do anfitrião: o convite abre, mas nada que o convidado faz grava. */
+  previa?: boolean;
+};
 export type PropsListaPresentes = { evento: EventoView; presentes: PresenteView[] };
 export type PropsObrigado = {
   evento: EventoView;

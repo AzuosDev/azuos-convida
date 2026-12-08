@@ -4,6 +4,7 @@
 import { ErroHttp } from "./erro";
 import { dataDoFormulario } from "./formato";
 import { recebimentoPendente } from "./recebimento";
+import { ehModoRsvp, prazoDoFormulario } from "./rsvp";
 import { temCampo, TIPOS, type TipoEvento } from "./tiposEvento";
 
 const texto = (valor: unknown, maximo: number) => String(valor ?? "").trim().slice(0, maximo);
@@ -90,6 +91,8 @@ export function normalizarEvento(corpo: Record<string, unknown>, tipo: TipoEvent
       ? { nome: texto(local2.nome, 140), mapa: link(local2.mapa) }
       : { ...LOCAL_VAZIO },
 
+    modoRsvp: ehModoRsvp(corpo.modoRsvp) ? corpo.modoRsvp : "ambos",
+    rsvpPrazo: prazoDoFormulario(corpo.rsvpPrazo),
     whatsappRsvp: whatsapp,
     mensagemRsvp: texto(corpo.mensagemRsvp, 240),
 

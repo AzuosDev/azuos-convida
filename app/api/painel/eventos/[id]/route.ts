@@ -11,6 +11,7 @@ import { normalizarRecebimento } from "@/lib/recebimento";
 import { ehTipoEvento } from "@/lib/tiposEvento";
 import { situacaoDoEvento } from "@/lib/publicacao";
 import { normalizarEvento, validarImagem } from "@/lib/validacaoEvento";
+import Confirmacao from "@/models/Confirmacao";
 import Presente from "@/models/Presente";
 import { listaDeTemas, temas } from "@/temas";
 
@@ -94,6 +95,7 @@ export async function DELETE(_req: Request, { params }: Contexto) {
   return executar(async () => {
     const { evento } = await exigirEvento(params.id);
     await Presente.deleteMany({ eventoId: params.id });
+    await Confirmacao.deleteMany({ eventoId: params.id });
     await evento.deleteOne();
     return NextResponse.json({ ok: true });
   });

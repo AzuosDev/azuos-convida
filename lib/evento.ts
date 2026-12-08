@@ -7,6 +7,7 @@ import { conectar } from "./db";
 import { cotasReservadas } from "./pagamentos";
 import { sincronizarPresenteMp } from "./pagamentoMercadoPago";
 import { configRecebimento, pixAtivo } from "./recebimento";
+import { montarRsvpView } from "./rsvp";
 import { conviteNoAr, situacaoDoEvento } from "./publicacao";
 import Evento from "@/models/Evento";
 import Pagamento from "@/models/Pagamento";
@@ -119,6 +120,7 @@ export function montarEventoView(
     rsvpWhatsapp: whatsapp
       ? `https://wa.me/${whatsapp}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ""}`
       : null,
+    rsvp: montarRsvpView(doc, Boolean(whatsapp)),
     versiculo: String(doc.versiculo ?? "").trim(),
     versiculoRef: String(doc.versiculoRef ?? "").trim(),
     bencao: String(doc.bencao ?? "").trim(),

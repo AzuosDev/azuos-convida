@@ -710,3 +710,54 @@
   width: 100%;
   text-align: left;
 }
+
+/* ------------------- confirmação de presença (RSVP) -------------------
+   Mesmo modal da lista de presentes; no desktop ele deixa de ser gaveta e
+   vira folha centrada sobre a mesa. */
+.modalFundoCentro {
+  align-items: flex-end;
+}
+.modalFolha {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+@media (min-width: 760px) {
+  .modalFundoCentro {
+    align-items: center;
+    padding: 24px;
+  }
+  .modalFolha {
+    max-width: 440px;
+    border-radius: 8px;
+    padding: 30px 30px 26px;
+    box-shadow: var(--t-sombra-folha);
+    max-height: 86dvh;
+  }
+}
+
+/* As duas respostas: vou / não vou poder. */
+.escolhaDupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.escolhaDupla .botaoModal {
+  margin-top: 0;
+  padding: 12px 8px;
+}
+.botaoModalAtivo {
+  background: var(--t-primaria);
+  color: var(--t-sobre-primaria);
+  border-color: var(--t-primaria);
+}
+.botaoModalAtivo:hover {
+  background: var(--t-primaria-escura);
+  border-color: var(--t-primaria-escura);
+}
+
+/* Aviso de prazo encerrado, no lugar onde ficava o botão de confirmar. */
+.avisoRsvp {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--t-texto-suave);
+}

@@ -1,6 +1,7 @@
 // Ponte entre o documento do Mongo e o formulário do painel.
 import { dataParaFormulario } from "./formato";
 import { configRecebimento } from "./recebimento";
+import { configRsvp, prazoParaFormulario } from "./rsvp";
 import type { FormularioEvento, FormularioRecebimento, GrupoFamiliaForm } from "./tipos";
 import { TIPOS, type TipoEvento } from "./tiposEvento";
 
@@ -23,6 +24,8 @@ export function formularioVazio(tipo: TipoEvento): FormularioEvento {
     instituicao: "",
     localPrincipal: { nome: "", mapa: "" },
     localSecundario: { nome: "", mapa: "" },
+    modoRsvp: "ambos",
+    rsvpPrazo: "",
     whatsappRsvp: "",
     mensagemRsvp: "",
     versiculo: "",
@@ -58,6 +61,8 @@ export function formularioDoEvento(doc: Record<string, any>, tipo: TipoEvento): 
       nome: String(doc.localSecundario?.nome ?? ""),
       mapa: String(doc.localSecundario?.mapa ?? ""),
     },
+    modoRsvp: configRsvp(doc).modo,
+    rsvpPrazo: prazoParaFormulario(doc.rsvpPrazo),
     whatsappRsvp: String(doc.whatsappRsvp ?? ""),
     mensagemRsvp: String(doc.mensagemRsvp ?? ""),
     versiculo: String(doc.versiculo ?? ""),

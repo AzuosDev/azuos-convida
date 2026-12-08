@@ -38,7 +38,7 @@ export default async function PaginaPrevia({ params }: Props) {
 
   return (
     <MolduraConvite paleta={paleta} escuro={escuro}>
-      <Convite evento={evento} />
+      <Convite evento={evento} previa />
     </MolduraConvite>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 // Campos do evento. Quais aparecem depende do tipo — a regra está em lib/tiposEvento.ts.
+import { MODOS_RSVP, ROTULO_MODO_RSVP } from "@/lib/rsvp";
 import type { FormularioEvento, GrupoFamiliaForm } from "@/lib/tipos";
 import { rotuloCampo, temCampo, TIPOS, type CampoExtra } from "@/lib/tiposEvento";
 import s from "./painel.module.css";
@@ -170,26 +171,70 @@ export default function CamposEvento({ valor, onChange, mostrarPagamento = true 
 
       <fieldset className={s.grupo}>
         <legend>Confirmação de presença</legend>
-        <div className={s.campo}>
-          <label>WhatsApp para confirmar (opcional)</label>
-          <input
-            inputMode="numeric"
-            value={valor.whatsappRsvp}
-            placeholder="5588999999999"
-            onChange={(e) => mudar({ whatsappRsvp: e.target.value.replace(/\D/g, "") })}
-          />
-          <p className={s.ajuda}>DDI + DDD + número, só dígitos. Deixe vazio para esconder o botão.</p>
+        <p className={s.ajuda}>
+          O convite pode receber a confirmação num formulário dentro dele, levar o convidado para
+          a sua conversa no WhatsApp, ou os dois. Quem responde pelo formulário aparece na seção
+          Confirmações.
+        </p>
+
+        <div className={s.duas}>
+          <div className={s.campo}>
+            <label htmlFor="modo-rsvp">Como o convidado confirma</label>
+            <select
+              id="modo-rsvp"
+              value={valor.modoRsvp}
+              onChange={(e) =>
+                mudar({ modoRsvp: e.target.value as FormularioEvento["modoRsvp"] })
+              }
+            >
+              {MODOS_RSVP.map((modo) => (
+                <option key={modo} value={modo}>
+                  {ROTULO_MODO_RSVP[modo]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className={s.campo}>
+            <label htmlFor="prazo-rsvp">Confirmar até (opcional)</label>
+            <input
+              id="prazo-rsvp"
+              type="date"
+              value={valor.rsvpPrazo}
+              onChange={(e) => mudar({ rsvpPrazo: e.target.value })}
+            />
+            <p className={s.ajuda}>Passada essa data, o convite para de aceitar confirmação.</p>
+          </div>
         </div>
-        <div className={s.campo}>
-          <label>Mensagem pronta do convidado</label>
-          <textarea
-            rows={3}
-            maxLength={240}
-            value={valor.mensagemRsvp}
-            placeholder="Olá! Quero confirmar presença..."
-            onChange={(e) => mudar({ mensagemRsvp: e.target.value })}
-          />
-        </div>
+
+        {valor.modoRsvp !== "formulario" && (
+          <>
+            <div className={s.campo}>
+              <label htmlFor="whatsapp-rsvp">Seu WhatsApp para confirmar</label>
+              <input
+                id="whatsapp-rsvp"
+                inputMode="numeric"
+                value={valor.whatsappRsvp}
+                placeholder="5588999999999"
+                onChange={(e) => mudar({ whatsappRsvp: e.target.value.replace(/\D/g, "") })}
+              />
+              <p className={s.ajuda}>
+                DDI + DDD + número, só dígitos. Vazio esconde o botão do WhatsApp.
+              </p>
+            </div>
+            <div className={s.campo}>
+              <label htmlFor="mensagem-rsvp">Mensagem pronta do convidado</label>
+              <textarea
+                id="mensagem-rsvp"
+                rows={3}
+                maxLength={240}
+                value={valor.mensagemRsvp}
+                placeholder="Olá! Quero confirmar presença..."
+                onChange={(e) => mudar({ mensagemRsvp: e.target.value })}
+              />
+            </div>
+          </>
+        )}
       </fieldset>
 
       {temTextos && (

@@ -5,6 +5,7 @@ import type { DefinicaoTema, PropsConvite } from "../tipos";
 import { variaveisDoTema } from "./estilo";
 import "./fontes";
 import Foto from "./Foto";
+import FormularioRsvp from "./FormularioRsvp";
 import Ornamento from "./Ornamento";
 import s from "./tema.module.css";
 
@@ -15,7 +16,11 @@ const CLASSE_NOME = {
   caixa: s.nomeCaixa,
 } as const;
 
-export default function Convite({ evento, tema }: PropsConvite & { tema: DefinicaoTema }) {
+export default function Convite({
+  evento,
+  previa,
+  tema,
+}: PropsConvite & { tema: DefinicaoTema }) {
   const { grupo1, grupo2 } = evento.familia;
   const temFamilia = Boolean(grupo1 || grupo2);
   const temAbertura = Boolean(evento.versiculo || evento.bencao || temFamilia);
@@ -148,10 +153,14 @@ export default function Convite({ evento, tema }: PropsConvite & { tema: Definic
               <span>Localização recepção</span>
             </a>
           )}
-          {evento.rsvpWhatsapp && (
+          {evento.rsvp.formulario && <FormularioRsvp evento={evento} previa={previa} />}
+
+          {evento.rsvp.whatsapp && evento.rsvpWhatsapp && (
             <a className={s.botao} href={evento.rsvpWhatsapp} target="_blank" rel="noopener">
               <IconeCheck />
-              <span>Confirmação de presença</span>
+              <span>
+                {evento.rsvp.formulario ? "Confirmar pelo WhatsApp" : "Confirmação de presença"}
+              </span>
             </a>
           )}
           <Link className={`${s.botao} ${s.cheio}`} href={`/${evento.slug}/presentes`}>
@@ -159,6 +168,12 @@ export default function Convite({ evento, tema }: PropsConvite & { tema: Definic
             <span>Lista de presentes</span>
           </Link>
         </div>
+
+        {evento.rsvp.encerrado && evento.rsvp.prazo && (
+          <p className={`${s.caps} ${s.menor} ${s.avisoRsvp}`}>
+            As confirmações de presença foram encerradas em {evento.rsvp.prazo}.
+          </p>
+        )}
       </section>
 
       <section className={`${s.secao} ${s.secaoFinal}`}>

@@ -1,5 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 import { MODOS_CARTAO } from "@/lib/cartao";
+import { MODOS_RSVP } from "@/lib/rsvp";
 import { TIPOS_CHAVE_PIX } from "@/lib/chavePix";
 import { TIPOS_EVENTO } from "@/lib/tiposEvento";
 import { CHAVES_PLANO } from "./ConfigPlano";
@@ -137,7 +138,12 @@ const EventoSchema = new Schema(
     localPrincipal: { type: LocalSchema, default: () => ({}) },
     localSecundario: { type: LocalSchema, default: () => ({}) },
 
-    // Confirmação de presença por WhatsApp (só números, com DDI 55)
+    // ---------------------- confirmação de presença ----------------------
+    /** Por onde o convidado confirma: formulário no site, WhatsApp ou os dois */
+    modoRsvp: { type: String, enum: MODOS_RSVP, default: "ambos" },
+    /** Até quando o convite aceita confirmação; null = sem prazo */
+    rsvpPrazo: { type: Date, default: null },
+    // WhatsApp do anfitrião para confirmar (só números, com DDI 55)
     whatsappRsvp: { type: String, trim: true, default: "" },
     mensagemRsvp: { type: String, trim: true, default: "" },
 

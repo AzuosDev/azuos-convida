@@ -4,6 +4,7 @@ import type { ModoCartao } from "./cartao";
 import type { StatusPublicacao } from "@/models/Evento";
 import type { MetodoPagamento, OrigemPagamento, StatusPagamento } from "@/models/Pagamento";
 import type { TipoChavePix } from "./chavePix";
+import type { ModoRsvp, RsvpView } from "./rsvp";
 import type { TipoEvento } from "./tiposEvento";
 
 export type LocalView = { nome: string; mapa: string };
@@ -46,6 +47,8 @@ export type EventoView = {
   localSecundario: LocalView | null;
   /** Link pronto do WhatsApp, ou null se o anfitrião não configurou */
   rsvpWhatsapp: string | null;
+  /** Como este convite recebe confirmação de presença (ver lib/rsvp.ts) */
+  rsvp: RsvpView;
   versiculo: string;
   versiculoRef: string;
   bencao: string;
@@ -146,6 +149,9 @@ export type FormularioEvento = {
   instituicao: string;
   localPrincipal: LocalView;
   localSecundario: LocalView;
+  modoRsvp: ModoRsvp;
+  /** "2026-10-22" (data limite para confirmar) ou "" */
+  rsvpPrazo: string;
   whatsappRsvp: string;
   mensagemRsvp: string;
   versiculo: string;

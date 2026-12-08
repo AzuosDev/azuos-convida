@@ -2,6 +2,7 @@ import { isValidObjectId } from "mongoose";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import AbaConfirmacoes from "@/components/painel/AbaConfirmacoes";
 import AbaDados from "@/components/painel/AbaDados";
 import AbaRecebidos from "@/components/painel/AbaRecebidos";
 import AbaRecebimento from "@/components/painel/AbaRecebimento";
@@ -22,9 +23,11 @@ import { usuarioDaSessao } from "@/lib/painel";
 import { limitesDaConta, temasPermitidos } from "@/lib/planos";
 import { ROTULO_STATUS, situacaoDoEvento } from "@/lib/publicacao";
 import { pagamentoPainel } from "@/lib/recebidos";
+import { confirmacaoPainel, configRsvp, ROTULO_MODO_RSVP } from "@/lib/rsvp";
 import { presentePainel } from "@/lib/presentes";
 import { urlDoSite } from "@/lib/site";
 import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
+import Confirmacao from "@/models/Confirmacao";
 import Evento from "@/models/Evento";
 import Pagamento from "@/models/Pagamento";
 import Presente from "@/models/Presente";
@@ -126,6 +129,14 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
         : { conectado: false, mpUserId: "", conectadoEm: "", producao: true },
     aviso: String(searchParams.mp ?? ""),
   };
+
+  // Confirmações de presença: só a seção que as mostra vai ao banco.
+  const confirmacoes =
+    aba === "convidados"
+      ? (
+          await Confirmacao.find({ eventoId: params.id }).sort({ createdAt: -1 }).limit(2000).lean()
+        ).map((c) => confirmacaoPainel(c as Record<string, any>))
+      : [];
 
   const pagamentos =
     aba === "recebidos"
@@ -263,10 +274,12 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
           {aba === "recebidos" && <AbaRecebidos eventoId={params.id} pagamentos={pagamentos} />}
 
           {aba === "convidados" && (
-            <p className={s.vazio}>
-              Hoje a confirmação vai pelo WhatsApp que você cadastrou em Dados da festa. A lista de
-              convidados dentro do site entra na próxima etapa do produto.
-            </p>
+            <AbaConfirmacoes
+              eventoId={params.id}
+              confirmacoes={confirmacoes}
+              modo={ROTULO_MODO_RSVP[configRsvp(doc as Record<string, any>).modo]}
+              prazo={formulario.rsvpPrazo.split("-").reverse().join("/")}
+            />
           )}
 
           {aba === "compartilhar" && (
@@ -330,7 +343,8 @@ const AJUDA: Record<Seccao, string> = {
   aparencia:
     "Escolha o papel da festa. A prévia ao lado troca na hora e o convite publicado acompanha.",
   previa: "O convite inteiro, com o tema do evento, exatamente como o convidado recebe.",
-  convidados: "Quem confirmou presença e quantas pessoas vêm.",
+  convidados:
+    "Quem confirmou presença, quantas pessoas vêm e o recado que cada um deixou.",
   recebidos: "Quem presenteou, com qual valor e qual recado. Você confere no extrato e confirma.",
   compartilhar: "O link, o QR code e a mensagem pronta para o WhatsApp.",
 };
