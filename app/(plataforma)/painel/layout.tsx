@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import BotaoSair from "@/components/painel/BotaoSair";
-import "@/components/painel/fontes";
 import s from "@/components/painel/painel.module.css";
+import AlternarTema from "@/components/plataforma/AlternarTema";
+import LogoAzuosConvida from "@/components/plataforma/LogoAzuosConvida";
+import RodapeAzuos from "@/components/plataforma/RodapeAzuos";
 import { usuarioDaSessao } from "@/lib/painel";
 
 export default async function LayoutPainel({ children }: { children: React.ReactNode }) {
@@ -15,15 +17,17 @@ export default async function LayoutPainel({ children }: { children: React.React
   return (
     <div className={s.pagina}>
       <header className={s.topo}>
-        <Link href="/painel" className={s.marca}>
-          Azuos Convida
+        <Link href="/painel" className={s.marca} aria-label="Azuos Convida — meus eventos">
+          <LogoAzuosConvida tamanho={28} />
         </Link>
         <div className={s.usuario}>
           <span>{primeiroNome}</span>
+          <AlternarTema />
           <BotaoSair />
         </div>
       </header>
       {children}
+      <RodapeAzuos />
     </div>
   );
 }

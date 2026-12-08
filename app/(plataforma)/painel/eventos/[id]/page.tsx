@@ -6,6 +6,7 @@ import AbaDados from "@/components/painel/AbaDados";
 import Compartilhar from "@/components/painel/Compartilhar";
 import EditorFotos from "@/components/painel/EditorFotos";
 import EditorPresentes from "@/components/painel/EditorPresentes";
+import PreviaConvite from "@/components/painel/PreviaConvite";
 import s from "@/components/painel/painel.module.css";
 import { conectar } from "@/lib/db";
 import { dataCurta, listarNomes } from "@/lib/formato";
@@ -23,6 +24,7 @@ const ABAS = [
   { chave: "dados", rotulo: "Dados" },
   { chave: "fotos", rotulo: "Fotos" },
   { chave: "presentes", rotulo: "Presentes" },
+  { chave: "previa", rotulo: "Prévia" },
   { chave: "recebidos", rotulo: "Recebidos" },
   { chave: "convidados", rotulo: "Convidados" },
   { chave: "compartilhar", rotulo: "Compartilhar" },
@@ -104,6 +106,14 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
 
         {aba === "presentes" && (
           <EditorPresentes eventoId={params.id} presentes={presentes} tipo={tipo} />
+        )}
+
+        {aba === "previa" && (
+          <PreviaConvite
+            eventoId={params.id}
+            publicado={Boolean(doc.publicado)}
+            slug={String(doc.slug)}
+          />
         )}
 
         {aba === "recebidos" && (

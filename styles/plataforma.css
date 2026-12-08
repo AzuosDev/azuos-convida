@@ -1,0 +1,173 @@
+/* ===========================================================================
+   Paleta e base visual da PLATAFORMA Azuos Convida.
+   Usado SÓ por app/(plataforma)/ — landing, /entrar, /cadastrar, /painel/*.
+   As páginas do convidado em app/(convite)/ não carregam este arquivo:
+   lá a aparência vem exclusivamente do tema do evento.
+
+   Cores extraídas do CSS do site da Azuos Dev (azuosdev.com.br):
+   tokens --paper/--surface/--line/--ink/--body/--muted/--accent/--signal.
+   Aqui elas viram --az-*. O modo claro é o padrão (público de festas);
+   o escuro entra com html[data-tema="escuro"].
+   =========================================================================== */
+
+.azPlataforma {
+  /* --- superfícies --- */
+  --az-fundo: #f8f6fc;          /* paper */
+  --az-fundo-2: #f0ecf9;        /* paper-2 */
+  --az-superficie: #ffffff;     /* surface */
+  --az-superficie-2: #f5f1fc;   /* surface-2 */
+  --az-borda: #e0d9ee;          /* line */
+  --az-borda-forte: #d4c6fa;    /* scene-line */
+
+  /* --- texto --- */
+  --az-texto: #160e26;          /* ink */
+  --az-texto-corpo: #483f5e;    /* body */
+  --az-texto-suave: #655c7a;    /* muted */
+
+  /* --- roxo da marca --- */
+  --az-primaria: #6d28d9;       /* accent */
+  --az-primaria-hover: #5b21b6;
+  --az-primaria-ativa: #4c1d95;
+  --az-destaque: #8b5cf6;       /* signal */
+  --az-destaque-claro: #a78bfa;
+  --az-sobre-primaria: #ffffff; /* on-signal */
+  --az-cena: #ece4ff;           /* scene — fundo de blocos festivos */
+  --az-ponto: #7c3aed;          /* dot */
+
+  /* roxo em canais, para montar transparências */
+  --az-primaria-rgb: 109 40 217;
+  --az-destaque-rgb: 139 92 246;
+
+  /* --- estados --- */
+  --az-sucesso: #15803d;
+  --az-sucesso-fundo: #effaf2;
+  --az-sucesso-borda: #c3e9d0;
+  --az-erro: #dc2626;
+  --az-erro-fundo: #fef2f2;
+  --az-erro-borda: #f6cfcf;
+  --az-aviso: #a16207;
+  --az-aviso-fundo: #fffbeb;
+  --az-aviso-borda: #f2e3bd;
+  --az-whatsapp: #25d366;
+
+  /* --- gradientes festivos --- */
+  --az-grad-marca: linear-gradient(100deg, #8b5cf6, #6d28d9);
+  --az-grad-festa: linear-gradient(160deg, #ece4ff, #f8f6fc 70%);
+  --az-grad-cartao: linear-gradient(160deg, #ffffff, #f8f6fc);
+  --az-brilho: radial-gradient(60% 50% at 50% 0%, rgb(139 92 246 / 0.14), transparent 70%);
+
+  /* --- sombras --- */
+  --az-sombra-1: 0 1px 2px rgb(22 14 38 / 0.05);
+  --az-sombra-2: 0 10px 24px -14px rgb(22 14 38 / 0.16);
+  --az-sombra-3: 0 24px 50px -28px rgb(22 14 38 / 0.28);
+  --az-foco: 0 0 0 3px rgb(var(--az-destaque-rgb) / 0.26);
+
+  /* --- cantos bem arredondados (tom acolhedor) --- */
+  --az-r-sm: 10px;
+  --az-r-md: 14px;
+  --az-r-lg: 20px;
+  --az-r-xl: 26px;
+  --az-r-pill: 999px;
+
+  /* --- tipografia --- */
+  --az-fonte-marca: "Outfit", "Poppins", system-ui, sans-serif;
+  --az-fonte: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* --- largura mobile-first --- */
+  --az-largura: 480px;
+}
+
+/* Modo escuro — mesmos papéis, valores escuros do site da Azuos Dev. */
+html[data-tema="escuro"] .azPlataforma {
+  --az-fundo: #0b0714;          /* paper */
+  --az-fundo-2: #100b1c;        /* paper-2 */
+  --az-superficie: #14101f;     /* surface */
+  --az-superficie-2: #1c162b;   /* surface-2 */
+  --az-borda: #2c243e;          /* line */
+  --az-borda-forte: #48327c;    /* scene-line */
+
+  --az-texto: #f5f3f9;          /* ink */
+  --az-texto-corpo: #c2bad2;    /* body */
+  --az-texto-suave: #9c93ad;    /* muted */
+
+  --az-primaria: #7c3aed;
+  --az-primaria-hover: #6d28d9;
+  --az-primaria-ativa: #5b21b6;
+  --az-destaque: #a78bfa;       /* accent escuro */
+  --az-destaque-claro: #cdbeff; /* signal escuro */
+  --az-sobre-primaria: #ffffff;
+  --az-cena: #211342;           /* scene escuro */
+  --az-ponto: #a78bfa;
+
+  --az-primaria-rgb: 124 58 237;
+  --az-destaque-rgb: 167 139 250;
+
+  --az-sucesso: #4ade80;
+  --az-sucesso-fundo: #0e2419;
+  --az-sucesso-borda: #1d5637;
+  --az-erro: #f87171;
+  --az-erro-fundo: #2a1115;
+  --az-erro-borda: #5c2228;
+  --az-aviso: #fbbf24;
+  --az-aviso-fundo: #26200c;
+  --az-aviso-borda: #574722;
+
+  --az-grad-marca: linear-gradient(100deg, #a78bfa, #7c3aed);
+  --az-grad-festa: linear-gradient(160deg, #211342, #0b0714 70%);
+  --az-grad-cartao: linear-gradient(160deg, #1c162b, #14101f);
+  --az-brilho: radial-gradient(60% 50% at 50% 0%, rgb(167 139 250 / 0.16), transparent 70%);
+
+  --az-sombra-1: 0 1px 2px rgb(0 0 0 / 0.5);
+  --az-sombra-2: 0 10px 24px -14px rgb(0 0 0 / 0.7);
+  --az-sombra-3: 0 24px 50px -28px rgb(0 0 0 / 0.85);
+}
+
+/* --- base das telas da plataforma --- */
+
+.azPlataforma {
+  background: var(--az-fundo);
+  color: var(--az-texto-corpo);
+  font-family: var(--az-fonte);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.azPlataforma h1,
+.azPlataforma h2,
+.azPlataforma h3 {
+  font-family: var(--az-fonte-marca);
+  color: var(--az-texto);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.azPlataforma b,
+.azPlataforma strong { color: var(--az-texto); font-weight: 600; }
+
+.azPlataforma ::selection {
+  background: rgb(var(--az-destaque-rgb) / 0.26);
+  color: var(--az-texto);
+}
+
+.azPlataforma :focus-visible {
+  outline: 2px solid var(--az-destaque);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* O fundo da janela acompanha o tema, sem precisar tocar no globals.css. */
+html[data-plataforma] { background: #f8f6fc; }
+html[data-plataforma][data-tema="escuro"] { background: #0b0714; }
+
+/* Respeita quem pediu menos movimento. */
+@media (prefers-reduced-motion: reduce) {
+  .azPlataforma *,
+  .azPlataforma *::before,
+  .azPlataforma *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

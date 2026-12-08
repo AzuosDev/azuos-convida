@@ -1,4 +1,5 @@
 // Leitura dos eventos publicados para as páginas públicas do convite.
+import { cache } from "react";
 import { conectar } from "./db";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
@@ -99,12 +100,16 @@ export function montarPresenteView(
   };
 }
 
-/** Busca o evento pelo slug. Retorna null se não existir ou não estiver publicado. */
-export async function buscarEventoPublicado(slug: string): Promise<EventoView | null> {
-  await conectar();
-  const doc = await Evento.findOne({ slug: String(slug).toLowerCase(), publicado: true }).lean();
-  return doc ? montarEventoView(doc as Record<string, any>) : null;
-}
+/** Busca o evento pelo slug. Retorna null se não existir ou não estiver publicado.
+ *  Em cache por requisição: o layout e a página do convite leem o mesmo evento
+ *  sem bater duas vezes no banco. */
+export const buscarEventoPublicado = cache(
+  async (slug: string): Promise<EventoView | null> => {
+    await conectar();
+    const doc = await Evento.findOne({ slug: String(slug).toLowerCase(), publicado: true }).lean();
+    return doc ? montarEventoView(doc as Record<string, any>) : null;
+  }
+);
 
 /** Presentes ativos do evento, já na ordem definida pelo anfitrião. */
 export async function buscarPresentes(

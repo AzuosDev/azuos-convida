@@ -25,6 +25,7 @@ export const SLUGS_RESERVADOS = new Set([
   "blog",
   "exemplos",
   "convite",
+  "previa",
   "eventos",
   "presentes",
   "obrigado",

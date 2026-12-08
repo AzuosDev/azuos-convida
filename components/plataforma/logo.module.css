@@ -1,0 +1,106 @@
+/* Logo do Azuos Convida. Cores vindas das variáveis --az-* da plataforma. */
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1;
+}
+
+.selo { flex: none; overflow: visible; }
+
+.papel {
+  fill: var(--az-cena);
+  stroke: var(--az-primaria);
+  stroke-width: 2.1;
+}
+
+.aba {
+  fill: none;
+  stroke: var(--az-primaria);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.coracao { fill: var(--az-destaque); }
+
+/* Halo no tom do papel: o coração lê claro mesmo cruzando a aba. */
+.coracaoHalo {
+  fill: none;
+  stroke: var(--az-cena);
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+}
+
+.confete { fill: var(--az-destaque-claro); }
+
+.risco {
+  fill: none;
+  stroke: var(--az-destaque-claro);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.nome {
+  font-family: var(--az-fonte-marca);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--az-texto);
+  white-space: nowrap;
+}
+
+.nomeForte { font-weight: 700; color: var(--az-primaria); }
+
+/* ---------- botão de claro/escuro ---------- */
+
+.alternar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--az-superficie-2);
+  border: 1px solid var(--az-borda);
+  border-radius: var(--az-r-pill);
+  color: var(--az-texto-suave);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.alternar:hover { background: var(--az-cena); color: var(--az-primaria); border-color: var(--az-borda-forte); }
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- rodapé da plataforma ---------- */
+
+.rodape {
+  margin-top: auto;
+  padding: 26px 20px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid var(--az-borda);
+  text-align: center;
+}
+
+.rodapeSelo { opacity: 0.75; }
+
+.rodapeTexto {
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--az-texto-suave);
+}
+
+.rodapeTexto a { color: var(--az-primaria); font-weight: 500; }
+.rodapeTexto a:hover { text-decoration: underline; }

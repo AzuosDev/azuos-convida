@@ -1,0 +1,111 @@
+/* Landing da plataforma. Cores e fontes vêm de styles/plataforma.css (--az-*).
+   A landing definitiva entra na Fase 6; aqui fica a versão já na marca nova. */
+
+.inicio {
+  max-width: var(--az-largura);
+  margin: 0 auto;
+  min-height: 100dvh;
+  background: var(--az-superficie);
+  border-inline: 1px solid var(--az-borda);
+  box-shadow: var(--az-sombra-3);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topo festivo: brilho roxo suave atrás da marca. */
+.capa {
+  position: relative;
+  padding: 44px 26px 36px;
+  text-align: center;
+  background: var(--az-grad-festa);
+  border-bottom: 1px solid var(--az-borda);
+  overflow: hidden;
+}
+.capa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--az-brilho);
+  pointer-events: none;
+}
+
+.capaConteudo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.titulo {
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--az-texto);
+}
+.titulo em {
+  font-style: normal;
+  background: var(--az-grad-marca);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.texto { font-size: 15px; line-height: 1.65; color: var(--az-texto-suave); }
+
+.endereco {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--az-superficie);
+  border: 1px solid var(--az-borda-forte);
+  border-radius: var(--az-r-pill);
+  padding: 9px 16px;
+  font-size: 13.5px;
+  color: var(--az-texto-suave);
+}
+.endereco b { color: var(--az-primaria); font-weight: 600; }
+
+.corpo { padding: 28px 24px 8px; display: flex; flex-direction: column; gap: 22px; }
+
+/* Lista de benefícios com ícones de linha. */
+.pontos { display: flex; flex-direction: column; gap: 15px; }
+
+.ponto { display: flex; align-items: flex-start; gap: 13px; }
+
+.pontoIcone {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--az-r-md);
+  background: var(--az-cena);
+  color: var(--az-primaria);
+}
+.pontoIcone svg { width: 21px; height: 21px; }
+
+.pontoNome {
+  font-family: var(--az-fonte-marca);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--az-texto);
+  line-height: 1.3;
+}
+.pontoTexto { font-size: 13.5px; line-height: 1.55; color: var(--az-texto-suave); margin-top: 2px; }
+
+/* Tipos de evento atendidos. */
+.ocasioes { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+.ocasiao {
+  font-size: 12.5px;
+  padding: 6px 13px;
+  border-radius: var(--az-r-pill);
+  background: var(--az-superficie-2);
+  border: 1px solid var(--az-borda);
+  color: var(--az-texto-suave);
+}
+
+.acoes { display: flex; flex-direction: column; gap: 11px; }
+
+.cantoTema { position: absolute; top: 12px; right: 12px; z-index: 2; }

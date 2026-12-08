@@ -1,0 +1,9 @@
+/* Moldura das páginas do convidado.
+   A identidade visual vem toda do tema do evento; aqui fica apenas a moldura
+   da página, alimentada pela paleta do tema via as variáveis --convite-*. */
+
+.moldura {
+  min-height: 100dvh;
+  background: var(--convite-fundo-pagina, #ffffff);
+  color: var(--convite-texto, #1d1d1d);
+}

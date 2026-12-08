@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { googleAtivo } from "@/auth.config";
 import FormularioEntrar from "@/components/painel/FormularioEntrar";
-import "@/components/painel/fontes";
 import s from "@/components/painel/painel.module.css";
+import AlternarTema from "@/components/plataforma/AlternarTema";
+import LogoAzuosConvida from "@/components/plataforma/LogoAzuosConvida";
+import RodapeAzuos from "@/components/plataforma/RodapeAzuos";
 import { destinoSeguro } from "@/lib/destino";
+import { metadataPlataforma } from "../metadataPlataforma";
 import { usuarioDaSessao } from "@/lib/painel";
 
-export const metadata: Metadata = { title: "Entrar — Azuos Convida" };
+export const metadata: Metadata = metadataPlataforma(
+  "Entrar — Azuos Convida",
+  "Acesse o painel para criar e editar seus convites."
+);
 
 export default async function PaginaEntrar({
   searchParams,
@@ -18,13 +25,19 @@ export default async function PaginaEntrar({
   const destino = destinoSeguro(searchParams.callbackUrl);
 
   return (
-    <main className={s.pagina}>
-      <div className={s.conteudo}>
-        <p className={s.marca}>Azuos Convida</p>
+    <div className={s.pagina}>
+      <header className={s.topo}>
+        <Link href="/" className={s.marca}>
+          <LogoAzuosConvida tamanho={28} />
+        </Link>
+        <AlternarTema />
+      </header>
+      <main className={s.conteudo}>
         <h1 className={s.titulo}>Entrar</h1>
         <p className={s.subtitulo}>Acesse o painel para criar e editar seus convites.</p>
         <FormularioEntrar destino={destino} google={googleAtivo} />
-      </div>
-    </main>
+      </main>
+      <RodapeAzuos />
+    </div>
   );
 }
