@@ -10,6 +10,14 @@ export default function Convite({ evento }: PropsConvite) {
   const temFamilia = Boolean(grupo1 || grupo2);
   const temAbertura = Boolean(evento.versiculo || evento.bencao || temFamilia);
   const [primeiro, segundo] = evento.anfitrioes;
+  // Detalhe que só alguns tipos usam (idade, nome do bebê, curso/instituição)
+  const detalhe = [
+    evento.idade ? `${evento.idade} anos` : "",
+    evento.homenageado,
+    evento.instituicao,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <main className={s.convite}>
@@ -61,6 +69,7 @@ export default function Convite({ evento }: PropsConvite) {
           )}
         </h1>
         <p className={`${s.caps} ${s.chamada}`}>{evento.chamada}</p>
+        {detalhe && <p className={`${s.caps} ${s.menor}`}>{detalhe}</p>}
       </section>
 
       <Foto src={evento.fotos.meio} fade="ambos" />

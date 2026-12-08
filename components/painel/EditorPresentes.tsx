@@ -1,0 +1,306 @@
+"use client";
+/* eslint-disable @next/next/no-img-element */
+// Lista de presentes: criar, editar, ativar/desativar, reordenar e excluir.
+import { useState } from "react";
+import { mensagemErro, pedirJson } from "@/lib/clienteApi";
+import { brl } from "@/lib/formato";
+import { enviarFoto } from "@/lib/imagem";
+import type { PresentePainel } from "@/lib/tipos";
+import { TIPOS, type TipoEvento } from "@/lib/tiposEvento";
+import s from "./painel.module.css";
+
+type Rascunho = { nome: string; valor: string; cotas: string; imagem: string };
+
+const VAZIO: Rascunho = { nome: "", valor: "", cotas: "", imagem: "" };
+
+const paraRascunho = (p: PresentePainel): Rascunho => ({
+  nome: p.nome,
+  valor: String(p.valor),
+  cotas: p.cotas == null ? "" : String(p.cotas),
+  imagem: p.imagem,
+});
+
+export default function EditorPresentes({
+  eventoId,
+  presentes: iniciais,
+  tipo,
+}: {
+  eventoId: string;
+  presentes: PresentePainel[];
+  tipo: TipoEvento;
+}) {
+  const [presentes, setPresentes] = useState(iniciais);
+  const [editando, setEditando] = useState<string | null>(null);
+  const [rascunho, setRascunho] = useState<Rascunho>(VAZIO);
+  const [criando, setCriando] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+
+  const base = `/api/painel/eventos/${eventoId}/presentes`;
+  const sugestoes = TIPOS[tipo].sugestoesPresentes;
+
+  async function tentar(acao: () => Promise<void>) {
+    setOcupado(true);
+    setErro("");
+    try {
+      await acao();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const corpoDoRascunho = (r: Rascunho) => ({
+    nome: r.nome,
+    valor: r.valor,
+    cotas: r.cotas ? Number(r.cotas) : null,
+    imagem: r.imagem,
+  });
+
+  const criar = () =>
+    tentar(async () => {
+      const { presente } = await pedirJson<{ presente: PresentePainel }>(
+        base,
+        "POST",
+        corpoDoRascunho(rascunho)
+      );
+      setPresentes((lista) => [...lista, presente]);
+      setRascunho(VAZIO);
+      setCriando(false);
+    });
+
+  const salvarEdicao = (id: string) =>
+    tentar(async () => {
+      const { presente } = await pedirJson<{ presente: PresentePainel }>(
+        `${base}/${id}`,
+        "PATCH",
+        corpoDoRascunho(rascunho)
+      );
+      setPresentes((lista) => lista.map((p) => (p.id === id ? presente : p)));
+      setEditando(null);
+    });
+
+  const alternar = (p: PresentePainel) =>
+    tentar(async () => {
+      const { presente } = await pedirJson<{ presente: PresentePainel }>(
+        `${base}/${p.id}`,
+        "PATCH",
+        { ativo: !p.ativo }
+      );
+      setPresentes((lista) => lista.map((item) => (item.id === p.id ? presente : item)));
+    });
+
+  const excluir = (p: PresentePainel) =>
+    tentar(async () => {
+      if (!confirm(`Excluir "${p.nome}" da lista?`)) return;
+      await pedirJson(`${base}/${p.id}`, "DELETE");
+      setPresentes((lista) => lista.filter((item) => item.id !== p.id));
+    });
+
+  const mover = (indice: number, passo: number) =>
+    tentar(async () => {
+      const destino = indice + passo;
+      if (destino < 0 || destino >= presentes.length) return;
+      const lista = [...presentes];
+      [lista[indice], lista[destino]] = [lista[destino], lista[indice]];
+      setPresentes(lista);
+      await pedirJson(base, "PUT", { ids: lista.map((p) => p.id) });
+    });
+
+  const aplicarSugestoes = () =>
+    tentar(async () => {
+      const { presentes: criados } = await pedirJson<{ presentes: PresentePainel[] }>(
+        base,
+        "POST",
+        { aplicarSugestoes: true }
+      );
+      setPresentes((lista) => [...lista, ...criados]);
+    });
+
+  const subirFoto = (arquivo: File | undefined) =>
+    tentar(async () => {
+      if (!arquivo) return;
+      const url = await enviarFoto(arquivo);
+      setRascunho((r) => ({ ...r, imagem: url }));
+    });
+
+  function formulario(aoSalvar: () => void, aoCancelar: () => void, rotulo: string) {
+    return (
+      <div className={s.grupo}>
+        <div className={s.campo}>
+          <label>Nome do presente</label>
+          <input
+            value={rascunho.nome}
+            placeholder="Ex: Jogo de panelas"
+            onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })}
+          />
+        </div>
+        <div className={s.linha}>
+          <div className={s.campo}>
+            <label>Valor (R$)</label>
+            <input
+              inputMode="decimal"
+              value={rascunho.valor}
+              onChange={(e) => setRascunho({ ...rascunho, valor: e.target.value })}
+            />
+          </div>
+          <div className={s.campo}>
+            <label>Cotas (opcional)</label>
+            <input
+              inputMode="numeric"
+              value={rascunho.cotas}
+              placeholder="Ilimitado"
+              onChange={(e) =>
+                setRascunho({ ...rascunho, cotas: e.target.value.replace(/\D/g, "") })
+              }
+            />
+          </div>
+        </div>
+        <div className={s.slotBarra} style={{ padding: 0 }}>
+          <span className={s.slotRotulo}>{rascunho.imagem ? "Foto escolhida" : "Sem foto"}</span>
+          <label className={s.escolher}>
+            {rascunho.imagem ? "Trocar foto" : "Enviar foto"}
+            <input
+              className={s.arquivo}
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                subirFoto(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+        <div className={s.acoesLinha}>
+          <button type="button" className={s.botao} disabled={ocupado} onClick={aoSalvar}>
+            <span>{rotulo}</span>
+          </button>
+          <button
+            type="button"
+            className={`${s.botao} ${s.secundario}`}
+            disabled={ocupado}
+            onClick={aoCancelar}
+          >
+            <span>Cancelar</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={s.campos}>
+      {erro && <p className={s.erro}>{erro}</p>}
+
+      {presentes.length === 0 && !criando && (
+        <>
+          <p className={s.vazio}>
+            A lista está vazia. Comece com as sugestões para {TIPOS[tipo].rotulo.toLowerCase()} e
+            edite o que quiser.
+          </p>
+          <button
+            type="button"
+            className={s.botao}
+            disabled={ocupado}
+            onClick={aplicarSugestoes}
+          >
+            <span>Usar lista sugerida ({sugestoes.length} itens)</span>
+          </button>
+        </>
+      )}
+
+      <div className={s.presentes}>
+        {presentes.map((presente, indice) => (
+          <div key={presente.id}>
+            <div className={`${s.presente} ${presente.ativo ? "" : s.presenteInativo}`}>
+              <div className={s.presenteBotoes}>
+                <button
+                  className={s.mover}
+                  title="Subir"
+                  disabled={indice === 0 || ocupado}
+                  onClick={() => mover(indice, -1)}
+                >
+                  ↑
+                </button>
+                <button
+                  className={s.mover}
+                  title="Descer"
+                  disabled={indice === presentes.length - 1 || ocupado}
+                  onClick={() => mover(indice, 1)}
+                >
+                  ↓
+                </button>
+              </div>
+
+              <div className={s.presenteCorpo}>
+                <div className={s.presenteNome}>{presente.nome}</div>
+                <div className={s.presenteValor}>
+                  {brl(presente.valor)}
+                  {presente.cotas ? ` · ${presente.cotas} cotas` : ""}
+                  {presente.ativo ? "" : " · desativado"}
+                </div>
+                <div className={s.presenteAcoes}>
+                  <button
+                    onClick={() => {
+                      setEditando(presente.id);
+                      setRascunho(paraRascunho(presente));
+                      setCriando(false);
+                    }}
+                  >
+                    Editar
+                  </button>
+                  <button disabled={ocupado} onClick={() => alternar(presente)}>
+                    {presente.ativo ? "Desativar" : "Ativar"}
+                  </button>
+                  <button disabled={ocupado} onClick={() => excluir(presente)}>
+                    Excluir
+                  </button>
+                </div>
+              </div>
+
+              {presente.imagem && (
+                <img
+                  src={presente.imagem}
+                  alt=""
+                  width={48}
+                  height={48}
+                  style={{ borderRadius: 8, objectFit: "cover", flex: "none" }}
+                />
+              )}
+            </div>
+
+            {editando === presente.id &&
+              formulario(
+                () => salvarEdicao(presente.id),
+                () => setEditando(null),
+                "Salvar presente"
+              )}
+          </div>
+        ))}
+      </div>
+
+      {criando ? (
+        formulario(criar, () => setCriando(false), "Adicionar à lista")
+      ) : (
+        <button
+          type="button"
+          className={`${s.botao} ${s.secundario}`}
+          onClick={() => {
+            setRascunho(VAZIO);
+            setCriando(true);
+            setEditando(null);
+          }}
+        >
+          <span>Adicionar presente</span>
+        </button>
+      )}
+
+      {presentes.length > 0 && sugestoes.length > 0 && !criando && (
+        <button type="button" className={s.textual} disabled={ocupado} onClick={aplicarSugestoes}>
+          Acrescentar a lista sugerida para {TIPOS[tipo].rotulo.toLowerCase()}
+        </button>
+      )}
+    </div>
+  );
+}

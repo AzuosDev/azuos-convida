@@ -1,3 +1,4 @@
+import Link from "next/link";
 import s from "./page.module.css";
 
 // Landing page definitiva entra na Fase 6 do PROMPTS.md.
@@ -11,6 +12,12 @@ export default function Inicio() {
       </p>
       <p className={s.texto}>
         Cada convite tem o seu próprio endereço: <b>azuosconvida.com.br/seu-evento</b>
+      </p>
+      <p className={s.texto}>
+        <Link href="/cadastrar">
+          <b>Criar meu convite</b>
+        </Link>{" "}
+        · <Link href="/entrar">Entrar</Link>
       </p>
       <p className={s.rodape}>Feito por Azuos Dev</p>
     </main>

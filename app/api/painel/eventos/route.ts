@@ -1,0 +1,42 @@
+// Criação de evento. A listagem é renderizada no servidor em /painel.
+import { NextResponse } from "next/server";
+import { ErroHttp } from "@/lib/erro";
+import { executar, exigirUsuario } from "@/lib/painel";
+import { slugDisponivel, slugUnico, validarSlug } from "@/lib/slug";
+import { ehTipoEvento } from "@/lib/tiposEvento";
+import { normalizarEvento } from "@/lib/validacaoEvento";
+import Evento from "@/models/Evento";
+import { TEMA_PADRAO, temas } from "@/temas";
+
+export async function POST(req: Request) {
+  return executar(async () => {
+    const usuario = await exigirUsuario();
+    const corpo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+
+    if (!ehTipoEvento(corpo.tipo)) throw new ErroHttp(400, "Escolha o tipo de evento.");
+    const dados = normalizarEvento(corpo, corpo.tipo);
+
+    // Endereço do convite: o que o anfitrião digitou ou um gerado a partir dos nomes.
+    const pedido = String(corpo.slug ?? "").trim().toLowerCase();
+    let slug: string;
+    if (pedido) {
+      const erro = validarSlug(pedido);
+      if (erro) throw new ErroHttp(400, erro);
+      if (!(await slugDisponivel(pedido))) throw new ErroHttp(409, "Este endereço já está em uso.");
+      slug = pedido;
+    } else {
+      slug = await slugUnico(dados.anfitrioes.join(" e "));
+    }
+
+    const tema = String(corpo.tema ?? "");
+    const evento = await Evento.create({
+      ...dados,
+      slug,
+      tema: temas[tema] ? tema : TEMA_PADRAO,
+      anfitriaoId: usuario.id,
+      publicado: false,
+    });
+
+    return NextResponse.json({ id: String(evento._id), slug: evento.slug }, { status: 201 });
+  });
+}

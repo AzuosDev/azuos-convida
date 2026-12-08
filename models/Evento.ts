@@ -41,6 +41,14 @@ const EventoSchema = new Schema(
 
     data: { type: Date },
 
+    // Campos que só alguns tipos de evento usam (ver `campos` em lib/tiposEvento.ts)
+    /** Aniversário: idade que o aniversariante completa */
+    idade: { type: Number, min: 0, max: 130, default: null },
+    /** Chá de bebê: nome do bebê */
+    homenageado: { type: String, trim: true, default: "" },
+    /** Formatura: curso e instituição */
+    instituicao: { type: String, trim: true, default: "" },
+
     localPrincipal: { type: LocalSchema, default: () => ({}) },
     localSecundario: { type: LocalSchema, default: () => ({}) },
 

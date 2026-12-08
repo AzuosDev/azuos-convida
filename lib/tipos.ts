@@ -32,6 +32,12 @@ export type EventoView = {
   /** "Convidam para o seu casamento" */
   chamada: string;
   data: DataView | null;
+  /** Aniversário: idade que o aniversariante completa (0 = não informado) */
+  idade: number | null;
+  /** Chá de bebê: nome do bebê */
+  homenageado: string;
+  /** Formatura: curso e instituição */
+  instituicao: string;
   localPrincipal: LocalView | null;
   localSecundario: LocalView | null;
   /** Link pronto do WhatsApp, ou null se o anfitrião não configurou */
@@ -54,4 +60,57 @@ export type PresenteView = {
   valorExibido: number;
   imagem: string;
   cotas: number | null;
+};
+
+// ---------------------------------------------------------------------------
+// Formatos usados só no painel do anfitrião.
+// ---------------------------------------------------------------------------
+
+export type PresentePainel = {
+  id: string;
+  nome: string;
+  valor: number;
+  imagem: string;
+  cotas: number | null;
+  ativo: boolean;
+  ordem: number;
+};
+
+export type GrupoFamiliaForm = { titulo: string; nomes: string[] };
+
+/** Estado do formulário de evento (tudo string/boolean, pronto para os inputs). */
+export type FormularioEvento = {
+  tipo: TipoEvento;
+  titulo: string;
+  anfitrioes: string[];
+  iniciais: string;
+  /** "2026-10-22T19:00" (horário de Brasília) */
+  data: string;
+  idade: string;
+  homenageado: string;
+  instituicao: string;
+  localPrincipal: LocalView;
+  localSecundario: LocalView;
+  whatsappRsvp: string;
+  mensagemRsvp: string;
+  versiculo: string;
+  versiculoRef: string;
+  bencao: string;
+  familia: { grupo1: GrupoFamiliaForm; grupo2: GrupoFamiliaForm };
+  fotos: { topo: string; meio: string; final: string };
+  acrescimoPercentual: number;
+  valorLivre: { ativo: boolean; minimo: number };
+};
+
+/** Resumo de um evento na lista do painel. */
+export type EventoResumo = {
+  id: string;
+  slug: string;
+  tipo: TipoEvento;
+  rotuloTipo: string;
+  titulo: string;
+  nomesAnfitrioes: string;
+  publicado: boolean;
+  dataCurta: string;
+  totalPresentes: number;
 };

@@ -56,6 +56,9 @@ export function montarEventoView(doc: Record<string, any>): EventoView {
           iso: data.toISOString(),
         }
       : null,
+    idade: doc.idade == null ? null : Number(doc.idade),
+    homenageado: String(doc.homenageado ?? "").trim(),
+    instituicao: String(doc.instituicao ?? "").trim(),
     localPrincipal: local(doc.localPrincipal),
     localSecundario: local(doc.localSecundario),
     rsvpWhatsapp: whatsapp

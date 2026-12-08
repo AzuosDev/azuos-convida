@@ -50,6 +50,27 @@ export function dataCurta(data: Date) {
   return `${p.day}/${p.month}/${p.year}`;
 }
 
+/**
+ * Converte o valor de um <input type="datetime-local"> em Date.
+ * O horário digitado é sempre o de Brasília (-03:00) — o Brasil não tem
+ * horário de verão desde 2019, então o deslocamento é fixo.
+ */
+export function dataDoFormulario(valor: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(valor).trim());
+  if (!m) return null;
+  const data = new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00-03:00`);
+  return Number.isNaN(data.getTime()) ? null : data;
+}
+
+/** Date -> "2026-10-22T19:00" para preencher o <input type="datetime-local">. */
+export function dataParaFormulario(data: Date | string | null | undefined) {
+  if (!data) return "";
+  const d = new Date(data);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = partes(d);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
 /** Transforma nomes em slug: "Talita e Kel" -> "talita-e-kel" */
 export function gerarSlug(texto: string) {
   return texto
