@@ -1,0 +1,126 @@
+/* Tema clássico-rosa — visual original do convite de casamento. */
+
+.convite {
+  --serif: "Cormorant Garamond";
+  --script: "Great Vibes";
+  --rosa: #eeb4ba;
+  --rosa-escuro: #d98e97;
+  --texto: #1d1d1d;
+  --fundo: #ffffff;
+
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--serif), Georgia, serif;
+  min-height: 100vh;
+  overflow: hidden;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.06);
+}
+
+/* Fotos com bordas "esfumaçadas" como no PDF */
+.foto { position: relative; width: 100%; aspect-ratio: 4/5; overflow: hidden; }
+.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fadeBaixo img, .fadeBaixo .placeholder { -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+.fadeAmbos img, .fadeAmbos .placeholder { -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 78%, transparent); }
+.fadeCima img, .fadeCima .placeholder { -webkit-mask-image: linear-gradient(transparent, #000 25%); mask-image: linear-gradient(transparent, #000 25%); }
+.placeholder { width: 100%; height: 100%; background: linear-gradient(160deg, #f7e4e6, #fbf6f6); }
+
+.monograma {
+  position: absolute; top: 6%; left: 50%; transform: translateX(-50%);
+  font-family: var(--script); color: var(--rosa); font-size: 96px; line-height: 1;
+  white-space: nowrap; z-index: 2;
+  text-shadow: 0 2px 18px rgba(255, 255, 255, 0.7);
+}
+.monograma .primeira { margin-right: -22px; }
+
+.secao { padding: 28px 28px; }
+.secaoNomes { padding-top: 8px; }
+.secaoFinal { padding-bottom: 0; }
+
+.caps { text-transform: uppercase; font-size: 15px; letter-spacing: 0.4px; line-height: 1.5; }
+.menor { font-size: 13px; }
+.versiculo { font-size: 15px; }
+.bencao { margin-top: 36px; }
+.familia { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 22px; }
+.familia .tituloGrupo { color: var(--rosa-escuro); font-size: 13px; margin-bottom: 4px; }
+
+.nomes { font-family: var(--script); color: var(--rosa); font-size: 84px; line-height: 0.95; font-weight: 400; }
+.nomes .e { display: block; font-size: 52px; }
+.chamada { margin-top: 14px; }
+.data { font-family: var(--script); color: var(--rosa); font-size: 50px; margin: 6px 0; }
+.hora { font-family: var(--script); color: var(--rosa); font-size: 26px; text-transform: none; }
+.locais { margin-top: 26px; font-size: 17px; }
+
+.botoes { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+.botao {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  border: 1.5px solid var(--rosa); border-radius: 24px; padding: 16px 22px;
+  background: #fff; cursor: pointer; font-family: inherit; color: var(--texto);
+  text-transform: uppercase; font-size: 15px; letter-spacing: 0.3px;
+  transition: background 0.2s, transform 0.1s;
+}
+.botao:hover { background: #fdf3f4; }
+.botao:active { transform: scale(0.98); }
+.botao svg { flex: none; width: 22px; height: 22px; color: var(--rosa); }
+.botao span { flex: 1; text-align: center; padding-right: 22px; }
+.cheio { background: var(--rosa); color: #fff; justify-content: center; }
+.cheio:hover { background: var(--rosa-escuro); }
+.cheio span { padding-right: 0; }
+.botao:disabled { opacity: 0.6; cursor: wait; }
+
+.assinatura { font-family: var(--script); color: var(--rosa); font-size: 52px; line-height: 1; }
+
+/* Lista de presentes */
+.topoLista { padding: 36px 24px 8px; }
+.voltar { display: inline-block; margin-bottom: 14px; font-size: 14px; text-transform: uppercase; color: var(--rosa-escuro); }
+.tituloLista { font-family: var(--script); color: var(--rosa); font-size: 58px; line-height: 0.95; font-weight: 400; }
+.subtituloLista { font-size: 14px; margin-top: 10px; }
+
+.grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 16px 18px 40px; }
+.card {
+  border: 1.5px solid #f3d3d6; border-radius: 18px; overflow: hidden; background: #fff;
+  display: flex; flex-direction: column; text-align: center;
+}
+.card .img { aspect-ratio: 4/3; background: linear-gradient(160deg, #fbe9eb, #fff); display: flex; align-items: center; justify-content: center; }
+.card .img img { width: 100%; height: 100%; object-fit: cover; }
+.card .img svg { width: 44px; height: 44px; color: var(--rosa); }
+.card .info { padding: 12px 10px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card .nome { font-size: 16px; line-height: 1.2; flex: 1; }
+.card .valor { font-size: 18px; font-weight: 600; color: var(--rosa-escuro); }
+.card button {
+  border: none; background: var(--rosa); color: #fff; border-radius: 20px; padding: 9px;
+  font-family: inherit; font-size: 14px; text-transform: uppercase; cursor: pointer;
+}
+.card button:hover { background: var(--rosa-escuro); }
+.livre .nome { font-family: var(--script); color: var(--rosa); font-size: 30px; }
+.livre .valor { font-size: 14px; font-weight: 400; }
+.vazio { padding: 40px 28px 60px; }
+
+.modalFundo { position: fixed; inset: 0; background: rgba(30, 20, 20, 0.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+.modal {
+  background: #fff; width: 100%; max-width: 480px; border-radius: 26px 26px 0 0;
+  padding: 26px 24px 30px; text-align: left; animation: sobe 0.25s ease-out;
+  font-family: var(--serif), Georgia, serif; color: var(--texto);
+}
+@keyframes sobe { from { transform: translateY(40px); opacity: 0; } }
+.modal h3 { font-weight: 500; font-size: 22px; text-align: center; }
+.valorModal { text-align: center; color: var(--rosa-escuro); font-size: 26px; font-weight: 600; margin: 4px 0 16px; }
+.modal label { display: block; font-size: 13px; text-transform: uppercase; margin: 12px 0 6px; letter-spacing: 0.3px; }
+.modal input, .modal textarea {
+  width: 100%; border: 1.5px solid #f0cdd1; border-radius: 14px; padding: 12px 14px;
+  font-family: inherit; font-size: 16px; outline: none; resize: none;
+}
+.modal input:focus, .modal textarea:focus { border-color: var(--rosa); }
+.metodos { display: flex; gap: 8px; justify-content: center; margin: 16px 0 4px; font-size: 13px; color: #777; }
+.metodos b { border: 1px solid #eee; border-radius: 8px; padding: 4px 10px; font-weight: 500; color: #444; }
+.erro { color: #c0392b; font-size: 14px; text-align: center; margin-top: 10px; }
+.cancelar { background: none; border: none; width: 100%; margin-top: 10px; font-family: inherit; font-size: 15px; color: #888; cursor: pointer; }
+
+/* Página de obrigado */
+.obrigado { display: flex; flex-direction: column; justify-content: center; padding: 32px; }
+.obrigadoTitulo { font-family: var(--script); color: var(--rosa); font-size: 64px; line-height: 1; font-weight: 400; }
+.obrigadoTexto { margin-top: 18px; }
+.obrigadoAssinatura { margin-top: 26px; font-size: 44px; }
+.obrigadoBotoes { margin-top: 30px; }

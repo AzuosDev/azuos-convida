@@ -25,3 +25,9 @@ Produto da Azuos Dev. Nome: Azuos Convida (repo `azuos-convida`).
 
 ## Origem
 O código inicial veio de um convite de casamento único (config em `config/evento.ts`). O layout dele vira o tema `classico-rosa`.
+
+## Fluxo de trabalho com o Claude Code
+- Rodar **um prompt do `PROMPTS.md` por vez, na ordem**.
+- Ao terminar uma fase: `npm run build` sem erros → commit da fase → **parar e esperar a confirmação do Felipe** antes de começar a próxima.
+- Cada fase é um commit próprio, com mensagem no padrão `feat:` / `chore:`.
+- Respostas no chat: no máximo **5 linhas**.

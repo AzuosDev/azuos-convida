@@ -1,26 +1,56 @@
-# Convite de casamento + Lista de presentes (Pix/Cartão)
+# Azuos Convida
 
-Next.js 14. O convidado abre o link, vê o convite, escolhe o presente e paga por **Pix ou cartão** no Mercado Pago. O dinheiro cai **direto na conta Mercado Pago dos noivos**.
+SaaS de convites digitais com lista de presentes paga (Pix/cartão) para qualquer evento:
+casamento, aniversário, chá de bebê, chá de panela, formatura e festa.
 
-## Para cada casal
-1. Editar `config/evento.ts` (nomes, pais, data, locais, WhatsApp, presentes e valores).
-2. Colocar as fotos em `public/fotos/` (`foto1.jpg`, `foto2.jpg`, `foto3.jpg`). Fotos dos presentes em `public/presentes/` (opcional).
-3. Noivos criam/usam conta Mercado Pago **com chave Pix cadastrada** e pegam o **Access Token de produção**:
-   mercadopago.com.br/developers/panel → Criar aplicação (Checkout Pro) → Credenciais de produção.
-4. Na Vercel, variáveis de ambiente:
-   - `MP_ACCESS_TOKEN` = token dos noivos
-   - `SITE_URL` = URL final (ex: `https://talitaekel.vercel.app`)
-5. Deploy. Link a enviar: a URL do site.
+Cada evento tem o próprio endereço: `azuosconvida.com.br/{slug}`.
+O dinheiro dos presentes cai direto na conta Mercado Pago do anfitrião.
+
+Produto da **Azuos Dev**.
+
+## Stack
+Next.js 14 (App Router) + TypeScript · MongoDB Atlas + Mongoose · Vercel ·
+Mercado Pago Checkout Pro · CSS puro (globals.css + CSS Modules)
 
 ## Rodar local
-```
+```bash
 npm install
-cp .env.example .env.local   # pode usar token TEST- para testar
+cp .env.example .env.local   # preencha MONGODB_URI (e MP_ACCESS_TOKEN para testar pagamento)
+npm run seed                 # cria o evento de exemplo "talita-e-kel"
 npm run dev
 ```
+Abra <http://localhost:3000/talita-e-kel>.
 
-## Onde os noivos veem os presentes
-No app/site do Mercado Pago: cada pagamento mostra o presente, o nome do convidado e o recado.
+Fotos locais: `public/fotos/foto1.jpg`, `foto2.jpg`, `foto3.jpg` (sem elas aparece um placeholder).
 
-## Taxas
-Cobradas pelo Mercado Pago na conta dos noivos. Para repassar ao convidado, use `acrescimoPercentual` no config.
+## Rotas
+| Rota | O que é |
+|---|---|
+| `/` | Início (landing definitiva chega na Fase 6) |
+| `/{slug}` | Convite do evento |
+| `/{slug}/presentes` | Lista de presentes |
+| `/{slug}/obrigado` | Retorno do pagamento |
+| `/api/checkout` | Cria a preferência no Mercado Pago |
+
+Evento inexistente ou não publicado responde **404**.
+
+## Estrutura
+```
+app/            rotas (App Router)
+lib/            db, formatação, tipos de evento, leitura dos eventos
+models/         schemas do Mongoose (Evento, Presente)
+temas/          temas visuais — cada um exporta Convite, ListaPresentes, Obrigado e paleta
+components/     peças compartilhadas entre temas (ícones)
+scripts/seed.ts evento de exemplo
+```
+
+## Temas
+Hoje existe o `classico-rosa` (visual original do convite de casamento).
+Para criar outro: copiar a pasta em `temas/`, seguir o contrato de `temas/tipos.ts`
+e registrar em `temas/index.ts`.
+
+## Variáveis de ambiente
+Veja o `.env.example`. Nunca commite `.env*`.
+
+## Roteiro
+O desenvolvimento segue as fases do `PROMPTS.md`. Fases 0 e 1 concluídas.
