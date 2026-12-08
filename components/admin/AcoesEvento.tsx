@@ -11,20 +11,23 @@ export default function AcoesEvento({
   eventoId,
   publicado,
   bloqueado,
+  expirado,
 }: {
   eventoId: string;
   publicado: boolean;
   bloqueado: boolean;
+  /** Publicado, mas já fora do ar: o botão de validade vira a ação principal */
+  expirado?: boolean;
 }) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
 
-  async function enviar(corpo: Record<string, unknown>) {
+  async function enviar(corpo: Record<string, unknown>, rota = "eventos") {
     setOcupado(true);
     setErro("");
     try {
-      await pedirJson(`/api/admin/eventos/${eventoId}`, "PATCH", corpo);
+      await pedirJson(`/api/admin/${rota}/${eventoId}`, "PATCH", corpo);
       router.refresh();
     } catch (e) {
       setErro(mensagemErro(e));
@@ -48,8 +51,32 @@ export default function AcoesEvento({
     void enviar({ bloqueado: true, motivo });
   }
 
+  /** Estica a validade do convite (ex: a festa foi adiada). */
+  function estender() {
+    const resposta = prompt("Estender a validade do convite por quantos dias?", "30")?.trim();
+    if (!resposta) return;
+    const dias = Number(resposta);
+    if (!Number.isFinite(dias) || dias < 1) {
+      setErro("Informe um número de dias.");
+      return;
+    }
+    void enviar({ acao: "estender", dias }, "pedidos");
+  }
+
   return (
     <>
+      {(publicado || expirado) && !bloqueado && (
+        <button
+          type="button"
+          className={`${pa.botao} ${expirado ? "" : pa.fantasma} ${pa.pequeno}`}
+          disabled={ocupado}
+          onClick={estender}
+        >
+          <Icone nome="relogio" />
+          {expirado ? "Voltar ao ar" : "Estender validade"}
+        </button>
+      )}
+
       {publicado && !bloqueado && (
         <button
           type="button"

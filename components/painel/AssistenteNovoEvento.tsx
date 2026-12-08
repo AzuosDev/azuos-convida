@@ -52,7 +52,7 @@ const BOTOES: Record<Passo, string> = {
   quem: "Salvar e continuar",
   fotos: "Continuar",
   presentes: "Continuar",
-  link: "Publicar convite",
+  link: "Salvar e ir para a publicação",
 };
 
 export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
@@ -121,6 +121,7 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
       setPasso("fotos");
     });
 
+  /** Salva o rascunho pronto e leva para a tela de publicação (paga). */
   const publicar = () =>
     tentar(async () => {
       await pedirJson(`/api/painel/eventos/${eventoId}`, "PATCH", {
@@ -128,8 +129,7 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
         slug,
         dados: formulario,
       });
-      await pedirJson(`/api/painel/eventos/${eventoId}`, "PATCH", { publicado: true });
-      router.push(`/painel/eventos/${eventoId}?aba=compartilhar`);
+      router.push(`/painel/eventos/${eventoId}/publicar`);
     });
 
   function avancar() {
@@ -307,9 +307,9 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
             </div>
 
             <p className={s.notaRoxa}>
-              Ao publicar, qualquer pessoa com o link vê o convite — e você pode voltar para
-              rascunho quando quiser. <b>Textos, locais e confirmação de presença</b> você completa
-              no editor da festa.
+              Montar o convite é grátis. O próximo passo mostra o <b>plano da sua festa</b> e o Pix
+              para colocar o convite no ar — e <b>textos, locais e confirmação de presença</b> você
+              completa no editor quando quiser.
             </p>
 
             <Link href={`/painel/eventos/${eventoId}`} className={s.textual}>
@@ -335,7 +335,7 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
 
           <span className={s.espaco} />
           <span className={s.pistaRodape}>
-            {passo === "link" ? "Dá para despublicar depois." : "Dá para mudar tudo isso depois."}
+            {passo === "link" ? "Nada vai para o ar sem você confirmar." : "Dá para mudar tudo isso depois."}
           </span>
 
           <button type="button" className={s.botao} disabled={ocupado} onClick={avancar}>

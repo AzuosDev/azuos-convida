@@ -13,6 +13,9 @@ const UsuarioSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
     /** Hash bcrypt. Vazio quando a conta só entra pelo Google. */
     senhaHash: { type: String, default: "" },
+    /** WhatsApp do anfitrião, só números com DDI (ex: 5588996406673).
+     *  Obrigatório no cadastro: é por ele que a Azuos fala sobre a publicação. */
+    telefone: { type: String, trim: true, default: "" },
     /** URL da foto vinda do Google */
     imagem: { type: String, trim: true, default: "" },
     /** Provedores já usados por esta conta: "credenciais" | "google" */

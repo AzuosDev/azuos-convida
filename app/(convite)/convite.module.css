@@ -7,3 +7,67 @@
   background: var(--convite-fundo-pagina, #ffffff);
   color: var(--convite-texto, #1d1d1d);
 }
+
+/* ------------------------------------------------------------------------
+   Convite ainda não publicado (ou fora do ar).
+   Página neutra, sem um único dado do evento: o endereço pode existir, mas
+   enquanto o anfitrião não publica, quem abre o link não vê nada da festa.
+   ------------------------------------------------------------------------ */
+
+.aviso {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 22px;
+  text-align: center;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.avisoCaixa {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.avisoSelo {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--convite-texto, #1d1d1d) 8%, transparent);
+}
+.avisoSelo svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+.avisoTitulo {
+  font-size: clamp(21px, 5vw, 27px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.avisoTexto {
+  font-size: 15px;
+  line-height: 1.65;
+  opacity: 0.72;
+}
+
+.avisoMarca {
+  margin-top: 10px;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.avisoMarca a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }

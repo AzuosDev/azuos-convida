@@ -6,10 +6,12 @@ import Icone from "@/components/plataforma/Icone";
 import s from "./painel.module.css";
 
 export default function Compartilhar({
+  eventoId,
   url,
   publicado,
   nomes,
 }: {
+  eventoId: string;
   url: string;
   publicado: boolean;
   nomes: string;
@@ -34,8 +36,10 @@ export default function Compartilhar({
     <div className={s.campos}>
       {!publicado && (
         <p className={s.aviso}>
-          Este convite ainda é um rascunho: quem abrir o link vê a página de "não encontrado".
-          Publique no botão do topo para liberar o acesso.
+          Este convite ainda não foi publicado: quem abrir o link vê um aviso, sem ver a festa.{" "}
+          <a className={s.textual} href={`/painel/eventos/${eventoId}/publicar`}>
+            Publicar convite
+          </a>
         </p>
       )}
 

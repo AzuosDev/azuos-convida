@@ -11,6 +11,7 @@ import { exigirAdmin } from "@/lib/admin";
 import { escaparRegex, POR_PAGINA, paginaDaUrl } from "@/lib/adminDados";
 import { conectar } from "@/lib/db";
 import { dataCurta, listarNomes } from "@/lib/formato";
+import { ROTULO_STATUS, situacaoDoEvento, textoValidade } from "@/lib/publicacao";
 import { ehTipoEvento, TIPOS, TIPOS_EVENTO } from "@/lib/tiposEvento";
 import Evento from "@/models/Evento";
 import Usuario from "@/models/Usuario";
@@ -39,6 +40,14 @@ export default async function PaginaEventosAdmin({ searchParams }: { searchParam
   if (ehTipoEvento(tipo)) filtro.tipo = tipo;
   if (status === "publicados") Object.assign(filtro, { publicado: true, bloqueado: { $ne: true } });
   if (status === "rascunhos") Object.assign(filtro, { publicado: false, bloqueado: { $ne: true } });
+  if (status === "aguardando")
+    Object.assign(filtro, { statusPublicacao: "aguardando_pagamento", bloqueado: { $ne: true } });
+  if (status === "expirados")
+    Object.assign(filtro, {
+      statusPublicacao: "publicado",
+      expiraEm: { $lt: new Date() },
+      bloqueado: { $ne: true },
+    });
   if (status === "bloqueados") filtro.bloqueado = true;
 
   // Filtro por plano: pega antes os ids das contas naquele plano.
@@ -117,6 +126,8 @@ export default async function PaginaEventosAdmin({ searchParams }: { searchParam
             <select name="status" defaultValue={status}>
               <option value="">Todos</option>
               <option value="publicados">Publicados</option>
+              <option value="aguardando">Aguardando pagamento</option>
+              <option value="expirados">Fora do ar (validade)</option>
               <option value="rascunhos">Rascunhos</option>
               <option value="bloqueados">Bloqueados</option>
             </select>
@@ -142,6 +153,8 @@ export default async function PaginaEventosAdmin({ searchParams }: { searchParam
               const id = String(evento._id);
               const tipoEvento = ehTipoEvento(evento.tipo) ? evento.tipo : "festa";
               const bloqueado = Boolean(evento.bloqueado);
+              const situacao = situacaoDoEvento(evento as Record<string, any>);
+              const noAr = situacao === "publicado" && !bloqueado;
               const dono = donos.get(String(evento.anfitriaoId));
               return (
                 <div key={id} className={`${s.item} ${bloqueado ? s.itemBloqueado : ""}`}>
@@ -154,6 +167,8 @@ export default async function PaginaEventosAdmin({ searchParams }: { searchParam
                     <div className={s.itemMeta}>
                       /{String(evento.slug)} · {TIPOS[tipoEvento].rotulo} ·{" "}
                       {evento.data ? dataCurta(new Date(evento.data)) : "sem data"}
+                      {evento.codigoPedido ? ` · pedido ${String(evento.codigoPedido)}` : ""}
+                      {evento.expiraEm ? ` · no ar até ${textoValidade(evento.expiraEm)}` : ""}
                     </div>
                   </div>
                   <div className={s.itemMeta}>
@@ -170,16 +185,16 @@ export default async function PaginaEventosAdmin({ searchParams }: { searchParam
                   <div className={s.itemEtiquetas}>
                     {bloqueado ? (
                       <span className={pa.etiqueta}>bloqueada</span>
-                    ) : evento.publicado ? (
+                    ) : noAr ? (
                       <span className={`${pa.chip} ${pa.chipRoxo}`}>
                         <Icone nome="check" /> publicada
                       </span>
                     ) : (
-                      <span className={pa.chip}>rascunho</span>
+                      <span className={pa.chip}>{ROTULO_STATUS[situacao]}</span>
                     )}
                   </div>
                   <div className={s.itemAcoes}>
-                    {evento.publicado && !bloqueado && (
+                    {noAr && (
                       <a
                         href={`/${String(evento.slug)}`}
                         target="_blank"
@@ -190,10 +205,16 @@ export default async function PaginaEventosAdmin({ searchParams }: { searchParam
                         Abrir convite
                       </a>
                     )}
+                    {situacao === "aguardando_pagamento" && (
+                      <Link href="/admin/pedidos" className={`${pa.botao} ${pa.pequeno}`}>
+                        Ver pedido
+                      </Link>
+                    )}
                     <AcoesEvento
                       eventoId={id}
-                      publicado={Boolean(evento.publicado)}
+                      publicado={noAr}
                       bloqueado={bloqueado}
+                      expirado={situacao === "expirado"}
                     />
                   </div>
                 </div>

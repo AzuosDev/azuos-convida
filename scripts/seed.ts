@@ -16,7 +16,17 @@ const evento = {
   slug: SLUG,
   tipo: "casamento" as const,
   tema: "classico-rosa",
+
+  // Publicado de graça (cortesia do seed): statusPublicacao é a regra, e
+  // `publicado` é só o espelho dela — ver lib/publicacao.ts.
+  statusPublicacao: "publicado" as const,
   publicado: true,
+  planoContratado: "gratis" as const,
+  valor: 0,
+  formaPagamento: "cortesia" as const,
+  publicadoEm: new Date(),
+  // Data do evento + 30 dias.
+  expiraEm: new Date("2026-11-21T19:00:00-03:00"),
 
   titulo: "Casamento Talita e Kel",
   anfitrioes: ["Talita", "Kel"],

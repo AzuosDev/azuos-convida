@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { buscarEventoPublicado } from "@/lib/evento";
+import { buscarEventoPublicado, situacaoDoConvite } from "@/lib/evento";
 import { metadataDoEvento } from "@/lib/metadata";
 import { obterTema } from "@/temas";
+import ConviteIndisponivel from "../../ConviteIndisponivel";
 
 type Props = { params: { slug: string }; searchParams: { status?: string } };
 
@@ -13,7 +14,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PaginaObrigado({ params, searchParams }: Props) {
   const evento = await buscarEventoPublicado(params.slug);
-  if (!evento) notFound();
+
+  if (!evento) {
+    const situacao = await situacaoDoConvite(params.slug);
+    if (situacao === "inexistente") notFound();
+    return <ConviteIndisponivel expirado={situacao === "expirado"} />;
+  }
 
   const { Obrigado } = obterTema(evento.tema);
   return <Obrigado evento={evento} status={searchParams.status} />;

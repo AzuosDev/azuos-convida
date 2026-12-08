@@ -30,7 +30,8 @@ export default function CartaoEvento({ evento }: { evento: EventoResumo }) {
         )}
         <span className={`${s.etiqueta} ${evento.publicado ? s.publicado : ""}`}>
           {evento.publicado && <Icone nome="check" />}
-          {evento.publicado ? "Publicado" : "Rascunho"}
+          {evento.status === "aguardando_pagamento" && <Icone nome="relogio" />}
+          {evento.rotuloStatus}
         </span>
       </span>
 

@@ -1,53 +1,35 @@
-"use client";
-// Publicar / voltar para rascunho, no topo do editor.
+// Atalho para a tela de publicação, no topo do editor.
 // Fica sempre no mesmo lugar: o anfitrião nunca precisa procurar onde publica.
-// O servidor é quem valida o que falta (nomes, data, endereço) e devolve a
-// pendência em texto — aqui só mostramos a resposta.
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { mensagemErro, pedirJson } from "@/lib/clienteApi";
+// Publicar é pago por festa, então não é mais um botão que liga/desliga — o
+// que o botão faz depende da situação do pedido (ver lib/publicacao.ts).
+import Link from "next/link";
+import Icone from "@/components/plataforma/Icone";
+import type { StatusPublicacao } from "@/lib/publicacao";
 import s from "./painel.module.css";
+
+const ROTULO: Record<StatusPublicacao, string> = {
+  rascunho: "Publicar convite",
+  aguardando_pagamento: "Finalizar pagamento",
+  publicado: "Publicação",
+  expirado: "Renovar convite",
+};
 
 export default function AcaoPublicar({
   eventoId,
-  publicado,
+  status,
 }: {
   eventoId: string;
-  publicado: boolean;
+  status: StatusPublicacao;
 }) {
-  const router = useRouter();
-  const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState("");
-
-  async function alternar() {
-    if (publicado && !confirm("Voltar o convite para rascunho? O link sai do ar.")) return;
-    setOcupado(true);
-    setErro("");
-    try {
-      await pedirJson(`/api/painel/eventos/${eventoId}`, "PATCH", { publicado: !publicado });
-      router.refresh();
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      setOcupado(false);
-    }
-  }
+  const discreto = status === "publicado";
 
   return (
-    <>
-      <button
-        type="button"
-        className={`${s.botao} ${s.pequeno} ${publicado ? s.secundario : ""}`}
-        disabled={ocupado}
-        onClick={alternar}
-      >
-        {ocupado ? "Um instante..." : publicado ? "Despublicar" : "Publicar"}
-      </button>
-      {erro && (
-        <p className={`${s.erro} ${s.recadoFlutuante}`} role="alert">
-          {erro}
-        </p>
-      )}
-    </>
+    <Link
+      href={`/painel/eventos/${eventoId}/publicar`}
+      className={`${s.botao} ${s.pequeno} ${discreto ? s.secundario : ""}`}
+    >
+      {!discreto && <Icone nome="raio" />}
+      {ROTULO[status]}
+    </Link>
   );
 }

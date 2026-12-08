@@ -10,6 +10,12 @@ export const ACOES_ADMIN = [
   "despublicar-evento",
   "editar-plano",
   "ver-como-anfitriao",
+  "confirmar-pagamento",
+  "recusar-pagamento",
+  "publicar-cortesia",
+  "estender-validade",
+  "editar-ajustes",
+  "exportar-financeiro",
 ] as const;
 
 export type AcaoAdmin = (typeof ACOES_ADMIN)[number];

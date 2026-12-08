@@ -9,6 +9,7 @@ import RodapeAzuos from "@/components/plataforma/RodapeAzuos";
 import { conectar } from "@/lib/db";
 import { contagemDias, dataCurta, dataLonga, listarNomes } from "@/lib/formato";
 import { usuarioDaSessao } from "@/lib/painel";
+import { ROTULO_STATUS, situacaoDoEvento } from "@/lib/publicacao";
 import type { EventoResumo } from "@/lib/tipos";
 import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
 import Evento from "@/models/Evento";
@@ -37,6 +38,7 @@ export default async function PaginaPainel() {
     const anfitrioes = (doc.anfitrioes ?? []).map(String);
     const data = doc.data ? new Date(doc.data) : null;
     const fotos = [doc.fotos?.topo, doc.fotos?.meio, doc.fotos?.final].filter(Boolean);
+    const status = situacaoDoEvento(doc as Record<string, any>);
     return {
       id: String(doc._id),
       slug: String(doc.slug),
@@ -44,7 +46,9 @@ export default async function PaginaPainel() {
       rotuloTipo: TIPOS[tipo].rotulo,
       titulo: String(doc.titulo ?? ""),
       nomesAnfitrioes: listarNomes(anfitrioes) || "Sem nomes ainda",
-      publicado: Boolean(doc.publicado),
+      publicado: status === "publicado" && !doc.bloqueado,
+      status,
+      rotuloStatus: ROTULO_STATUS[status],
       dataCurta: data ? dataCurta(data) : "",
       dataLonga: data ? dataLonga(data) : "",
       contagem: data ? contagemDias(data) : "",
@@ -53,6 +57,16 @@ export default async function PaginaPainel() {
       totalPresentes: contagem.get(String(doc._id)) ?? 0,
     };
   });
+
+  // Aviso de "entrou no ar": aparece nos primeiros três dias depois que a Azuos
+  // confirmou o pagamento, para o anfitrião não perder a notícia.
+  const recemPublicados = docs.filter((doc) => {
+    if (!doc.publicadoEm || doc.bloqueado) return false;
+    const quando = new Date(doc.publicadoEm as unknown as string).getTime();
+    return Date.now() - quando < 3 * 86400000 && situacaoDoEvento(doc as Record<string, any>) === "publicado";
+  });
+
+  const pedidosAbertos = eventos.filter((e) => e.status === "aguardando_pagamento");
 
   const primeiroNome = (usuario.nome || usuario.email).split(" ")[0];
 
@@ -76,6 +90,26 @@ export default async function PaginaPainel() {
             Nova festa
           </Link>
         </div>
+
+        {recemPublicados.map((doc) => (
+          <p className={s.sucesso} key={String(doc._id)}>
+            <b>Convite no ar!</b> {listarNomes((doc.anfitrioes ?? []).map(String)) || "Sua festa"} já
+            pode ser compartilhado.{" "}
+            <Link className={s.textual} href={`/painel/eventos/${String(doc._id)}?aba=compartilhar`}>
+              Pegar o link
+            </Link>
+          </p>
+        ))}
+
+        {pedidosAbertos.map((evento) => (
+          <p className={s.aviso} key={evento.id}>
+            <b>Pedido de publicação em aberto</b> para {evento.nomesAnfitrioes}. Pague o Pix e mande
+            o comprovante para o convite entrar no ar.{" "}
+            <Link className={s.textual} href={`/painel/eventos/${evento.id}/publicar`}>
+              Ver pedido
+            </Link>
+          </p>
+        ))}
 
         {eventos.length === 0 ? (
           <>

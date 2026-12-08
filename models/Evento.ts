@@ -1,5 +1,23 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 import { TIPOS_EVENTO } from "@/lib/tiposEvento";
+import { CHAVES_PLANO } from "./ConfigPlano";
+import { FORMAS_PAGAMENTO } from "./Cobranca";
+
+/**
+ * Situação da publicação. Criar e editar é grátis; publicar é pago por evento.
+ *   rascunho             — o anfitrião monta o convite, link fora do ar
+ *   aguardando_pagamento — pediu para publicar e tem um pedido aberto
+ *   publicado            — pagamento confirmado, link no ar até `expiraEm`
+ *   expirado             — passou do `expiraEm`; o admin pode estender
+ */
+export const STATUS_PUBLICACAO = [
+  "rascunho",
+  "aguardando_pagamento",
+  "publicado",
+  "expirado",
+] as const;
+
+export type StatusPublicacao = (typeof STATUS_PUBLICACAO)[number];
 
 const LocalSchema = new Schema(
   {
@@ -31,7 +49,33 @@ const EventoSchema = new Schema(
     tipo: { type: String, enum: TIPOS_EVENTO, required: true },
     tema: { type: String, default: "classico-rosa", trim: true },
     anfitriaoId: { type: Schema.Types.ObjectId, ref: "Usuario", index: true },
+    /**
+     * Espelho de `statusPublicacao`: vale true só quando o convite está no ar
+     * (publicado, dentro da validade e não bloqueado). Quem manda é o status —
+     * este campo existe para as listas e contagens continuarem simples.
+     */
     publicado: { type: Boolean, default: false, index: true },
+
+    // ------------------------- publicação paga -------------------------
+    statusPublicacao: {
+      type: String,
+      enum: STATUS_PUBLICACAO,
+      default: "rascunho",
+      index: true,
+    },
+    /** Plano cobrado para publicar esta festa (definido pelo tipo de evento) */
+    planoContratado: { type: String, enum: CHAVES_PLANO, default: null },
+    /** Preço congelado no momento do pedido, em reais */
+    valor: { type: Number, default: 0, min: 0 },
+    /** Código curto do pedido, usado no Pix e no WhatsApp (ex: AZ-4F7K) */
+    codigoPedido: { type: String, trim: true, uppercase: true, default: "", index: true },
+    solicitadoEm: { type: Date, default: null },
+    publicadoEm: { type: Date, default: null },
+    /** Até quando o link fica no ar: data do evento + `diasAposEvento` */
+    expiraEm: { type: Date, default: null, index: true },
+    formaPagamento: { type: String, enum: FORMAS_PAGAMENTO, default: null },
+    /** Anotação interna da Azuos sobre o pagamento (não aparece ao anfitrião) */
+    observacaoAdmin: { type: String, trim: true, default: "" },
     /** Bloqueado pelo admin (ex: denúncia). Sai do ar mesmo publicado. */
     bloqueado: { type: Boolean, default: false, index: true },
     motivoBloqueio: { type: String, trim: true, default: "" },

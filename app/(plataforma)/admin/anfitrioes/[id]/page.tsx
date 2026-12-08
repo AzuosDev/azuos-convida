@@ -15,6 +15,8 @@ import { exigirAdmin } from "@/lib/admin";
 import { conectar } from "@/lib/db";
 import { dataCurta, dataLonga, listarNomes } from "@/lib/formato";
 import { chaveDoPlanoDaConta, buscarPlano } from "@/lib/planos";
+import { ROTULO_STATUS, situacaoDoEvento } from "@/lib/publicacao";
+import { linkWhatsapp, telefoneExibicao } from "@/lib/telefone";
 import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
@@ -66,9 +68,21 @@ export default async function PaginaAnfitriao({ params }: { params: { id: string
               {String(conta.nome ?? "") || "(sem nome)"}
             </h1>
             <p className={pa.subtitulo}>
-              {String(conta.email)} · conta criada em{" "}
-              {conta.createdAt ? dataLonga(new Date(conta.createdAt)) : "—"}
+              {String(conta.email)}
+              {conta.telefone ? ` · ${telefoneExibicao(String(conta.telefone))}` : ""} · conta
+              criada em {conta.createdAt ? dataLonga(new Date(conta.createdAt)) : "—"}
             </p>
+            {conta.telefone && (
+              <a
+                className={`${pa.botao} ${pa.fantasma} ${pa.pequeno}`}
+                href={linkWhatsapp(String(conta.telefone))}
+                target="_blank"
+                rel="noopener"
+              >
+                <Icone nome="zap" />
+                Abrir conversa no WhatsApp
+              </a>
+            )}
           </div>
         </div>
 
@@ -147,6 +161,8 @@ export default async function PaginaAnfitriao({ params }: { params: { id: string
                 const id = String(evento._id);
                 const tipo = ehTipoEvento(evento.tipo) ? evento.tipo : "festa";
                 const bloqueado = Boolean(evento.bloqueado);
+                const situacao = situacaoDoEvento(evento as Record<string, any>);
+                const noAr = situacao === "publicado" && !bloqueado;
                 return (
                   <div key={id} className={`${s.item} ${bloqueado ? s.itemBloqueado : ""}`}>
                     <div>
@@ -165,20 +181,21 @@ export default async function PaginaAnfitriao({ params }: { params: { id: string
                     <div className={s.itemEtiquetas}>
                       {bloqueado ? (
                         <span className={pa.etiqueta}>bloqueada</span>
-                      ) : evento.publicado ? (
+                      ) : noAr ? (
                         <span className={`${pa.chip} ${pa.chipRoxo}`}>
                           <Icone nome="check" /> publicada
                         </span>
                       ) : (
-                        <span className={pa.chip}>rascunho</span>
+                        <span className={pa.chip}>{ROTULO_STATUS[situacao]}</span>
                       )}
                     </div>
                     <div className={s.itemAcoes}>
                       <VerComoAnfitriao eventoId={id} />
                       <AcoesEvento
                         eventoId={id}
-                        publicado={Boolean(evento.publicado)}
+                        publicado={noAr}
                         bloqueado={bloqueado}
+                        expirado={situacao === "expirado"}
                       />
                     </div>
                   </div>

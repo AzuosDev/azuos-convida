@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { exigirAdmin, registrarLog } from "@/lib/admin";
 import { ErroHttp } from "@/lib/erro";
 import { executar } from "@/lib/painel";
+import { sincronizarEspelho } from "@/lib/publicacao";
 import Evento from "@/models/Evento";
 
 type Contexto = { params: { id: string } };
@@ -29,12 +30,14 @@ export async function PATCH(req: Request, { params }: Contexto) {
         evento.bloqueado = true;
         evento.motivoBloqueio = motivo;
         // O convite sai do ar na hora: a página pública também filtra `bloqueado`.
-        evento.publicado = false;
+        // `statusPublicacao` fica como está — desbloquear devolve o que foi pago.
+        sincronizarEspelho(evento);
         await evento.save();
         await registrarLog(admin, "bloquear-evento", `evento:${evento._id}`, rotulo, motivo);
       } else {
         evento.bloqueado = false;
         evento.motivoBloqueio = "";
+        sincronizarEspelho(evento);
         await evento.save();
         await registrarLog(admin, "desbloquear-evento", `evento:${evento._id}`, rotulo);
       }
@@ -43,9 +46,10 @@ export async function PATCH(req: Request, { params }: Contexto) {
     }
 
     if (corpo.publicado !== undefined) {
-      // O admin só despublica. Publicar é do anfitrião, com as validações dele.
-      if (corpo.publicado) throw new ErroHttp(400, "Publicar é ação do anfitrião.");
-      evento.publicado = false;
+      // O admin só despublica. Publicar passa por /api/admin/pedidos (pagamento).
+      if (corpo.publicado) throw new ErroHttp(400, "Publique pela tela de Pedidos.");
+      evento.statusPublicacao = "rascunho";
+      sincronizarEspelho(evento);
       await evento.save();
       await registrarLog(
         admin,

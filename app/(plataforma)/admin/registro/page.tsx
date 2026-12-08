@@ -25,6 +25,12 @@ const ROTULO_ACAO: Record<AcaoAdmin, string> = {
   "despublicar-evento": "despublicou a festa",
   "editar-plano": "editou o plano",
   "ver-como-anfitriao": "abriu o convite como anfitrião",
+  "confirmar-pagamento": "confirmou o pagamento e publicou",
+  "recusar-pagamento": "recusou o pedido de publicação",
+  "publicar-cortesia": "publicou como cortesia",
+  "estender-validade": "estendeu a validade do convite",
+  "editar-ajustes": "editou os ajustes da plataforma",
+  "exportar-financeiro": "exportou o financeiro",
 };
 
 const quando = (data: Date) =>

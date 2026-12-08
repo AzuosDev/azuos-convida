@@ -1,6 +1,7 @@
 // Leitura dos eventos publicados para as páginas públicas do convite.
 import { cache } from "react";
 import { conectar } from "./db";
+import { conviteNoAr, situacaoDoEvento } from "./publicacao";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
 import type { EventoView, GrupoFamiliaView, LocalView, PresenteView } from "./tipos";
@@ -100,7 +101,8 @@ export function montarPresenteView(
   };
 }
 
-/** Busca o evento pelo slug. Retorna null se não existir ou não estiver publicado.
+/** Busca o evento pelo slug. Retorna null se não existir, se ainda não foi
+ *  publicado (publicar é pago — ver lib/publicacao.ts) ou se a validade venceu.
  *  Em cache por requisição: o layout e a página do convite leem o mesmo evento
  *  sem bater duas vezes no banco. */
 export const buscarEventoPublicado = cache(
@@ -109,10 +111,28 @@ export const buscarEventoPublicado = cache(
     // `bloqueado` entra na consulta: evento bloqueado pelo admin sai do ar.
     const doc = await Evento.findOne({
       slug: String(slug).toLowerCase(),
-      publicado: true,
       bloqueado: { $ne: true },
     }).lean();
-    return doc ? montarEventoView(doc as Record<string, any>) : null;
+    if (!doc || !conviteNoAr(doc as Record<string, any>)) return null;
+    return montarEventoView(doc as Record<string, any>);
+  }
+);
+
+/**
+ * Por que o convite não abriu: o endereço nunca existiu, ainda não foi
+ * publicado ou já saiu do ar. Alimenta a página de aviso, que não mostra
+ * nenhum dado do evento.
+ */
+export const situacaoDoConvite = cache(
+  async (slug: string): Promise<"inexistente" | "indisponivel" | "expirado"> => {
+    await conectar();
+    const doc = await Evento.findOne({ slug: String(slug).toLowerCase() })
+      .select("statusPublicacao publicado bloqueado expiraEm")
+      .lean();
+    if (!doc) return "inexistente";
+    return situacaoDoEvento(doc as Record<string, any>) === "expirado"
+      ? "expirado"
+      : "indisponivel";
   }
 );
 

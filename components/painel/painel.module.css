@@ -1307,3 +1307,11 @@
 
 /* Palavra em verde dentro de uma linha de ajuda ("Disponível."). */
 .ok { color: var(--az-sucesso); font-weight: 600; }
+
+/* ===================== publicação paga (tela /publicar) ==================== */
+
+/* Resumo do pedido: a primeira linha não repete a borda logo abaixo do título. */
+.cartao .secaoTitulo + .totalLinha {
+  border-top: 0;
+  padding-top: 10px;
+}

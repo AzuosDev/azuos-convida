@@ -4,6 +4,7 @@ import { conectar } from "@/lib/db";
 import { ErroHttp } from "@/lib/erro";
 import { executar } from "@/lib/painel";
 import { criarHash, validarSenha } from "@/lib/senha";
+import { normalizarTelefone } from "@/lib/telefone";
 import Usuario from "@/models/Usuario";
 
 export async function POST(req: Request) {
@@ -12,6 +13,8 @@ export async function POST(req: Request) {
     const nome = String(corpo.nome ?? "").trim().slice(0, 80);
     const email = String(corpo.email ?? "").trim().toLowerCase().slice(0, 160);
     const senha = String(corpo.senha ?? "");
+    // O WhatsApp é obrigatório: é por ele que a Azuos fala sobre a publicação.
+    const telefone = normalizarTelefone(corpo.telefone, true);
 
     if (nome.length < 2) throw new ErroHttp(400, "Informe seu nome.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroHttp(400, "E-mail inválido.");
@@ -26,7 +29,10 @@ export async function POST(req: Request) {
       // Conta criada pelo Google: define a senha e passa a aceitar os dois logins.
       await Usuario.updateOne(
         { _id: existente._id },
-        { $set: { senhaHash: await criarHash(senha) }, $addToSet: { provedores: "credenciais" } }
+        {
+          $set: { senhaHash: await criarHash(senha), telefone },
+          $addToSet: { provedores: "credenciais" },
+        }
       );
       return NextResponse.json({ ok: true });
     }
@@ -34,6 +40,7 @@ export async function POST(req: Request) {
     await Usuario.create({
       nome,
       email,
+      telefone,
       senhaHash: await criarHash(senha),
       plano: "gratis",
       provedores: ["credenciais"],

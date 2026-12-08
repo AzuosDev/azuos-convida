@@ -14,6 +14,7 @@ import { conectar } from "@/lib/db";
 import { listarNomes } from "@/lib/formato";
 import { formularioDoEvento } from "@/lib/formularioEvento";
 import { usuarioDaSessao } from "@/lib/painel";
+import { ROTULO_STATUS, situacaoDoEvento } from "@/lib/publicacao";
 import { presentePainel } from "@/lib/presentes";
 import { urlDoSite } from "@/lib/site";
 import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
@@ -60,7 +61,9 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
   const nomes = listarNomes(formulario.anfitrioes.filter(Boolean));
   const site = urlDoSite();
   const dominio = site.replace(/^https?:\/\//, "");
-  const publicado = Boolean(doc.publicado);
+  // Situação de verdade (considera validade e bloqueio); `publicado` é o espelho.
+  const status = situacaoDoEvento(doc as Record<string, any>);
+  const publicado = status === "publicado" && !doc.bloqueado;
   const atual = SECOES.find((x) => x.chave === aba)!;
 
   // A prévia já é o conteúdo principal da seção Prévia: lá a coluna sai de cena.
@@ -94,7 +97,7 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
         </span>
 
         <span className={`${s.etiqueta} ${publicado ? s.publicado : ""} ${s.soDesktop}`}>
-          {publicado ? "Publicado" : "Rascunho"}
+          {ROTULO_STATUS[status]}
         </span>
 
         <a
@@ -107,7 +110,7 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
           Abrir convite
         </a>
 
-        <AcaoPublicar eventoId={params.id} publicado={publicado} />
+        <AcaoPublicar eventoId={params.id} status={status} />
       </header>
 
       <div className={`${s.editorCorpo} ${comPrevia ? "" : s.editorCorpoSemPrevia}`}>
@@ -181,6 +184,7 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
 
           {aba === "compartilhar" && (
             <Compartilhar
+              eventoId={params.id}
               url={`${site}/${doc.slug}`}
               publicado={publicado}
               nomes={nomes}

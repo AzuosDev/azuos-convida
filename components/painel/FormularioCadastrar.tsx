@@ -17,6 +17,7 @@ export default function FormularioCadastrar({
 }) {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -26,7 +27,7 @@ export default function FormularioCadastrar({
     setCarregando(true);
     setErro("");
     try {
-      await pedirJson("/api/cadastrar", "POST", { nome, email, senha });
+      await pedirJson("/api/cadastrar", "POST", { nome, email, telefone, senha });
       const resultado = await signIn("credentials", { email, senha, redirect: false });
       if (resultado?.error) throw new Error("Conta criada, mas o login falhou. Tente entrar.");
       window.location.href = destino;
@@ -66,6 +67,21 @@ export default function FormularioCadastrar({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
+      </div>
+
+      <div className={s.campo}>
+        <label htmlFor="telefone">WhatsApp</label>
+        <input
+          id="telefone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="(88) 99640-6673"
+          required
+          value={telefone}
+          onChange={(e) => setTelefone(e.target.value)}
+        />
+        <p className={s.ajuda}>Com DDD. É por aqui que a gente fala com você sobre a publicação.</p>
       </div>
 
       <div className={s.campo}>

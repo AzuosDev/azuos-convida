@@ -1,5 +1,6 @@
 // Formatos "prontos para a tela" entregues aos temas.
 // Os temas nunca falam com o Mongoose: recebem objetos simples já formatados.
+import type { StatusPublicacao } from "@/models/Evento";
 import type { TipoEvento } from "./tiposEvento";
 
 export type LocalView = { nome: string; mapa: string };
@@ -111,6 +112,10 @@ export type EventoResumo = {
   titulo: string;
   nomesAnfitrioes: string;
   publicado: boolean;
+  /** Situação da publicação paga (ver lib/publicacao.ts) */
+  status: StatusPublicacao;
+  /** Rótulo pronto do status: "Rascunho", "Aguardando pagamento"... */
+  rotuloStatus: string;
   dataCurta: string;
   /** "9 de maio de 2026", vazio se ainda não tem data */
   dataLonga: string;
