@@ -3,13 +3,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AbaDados from "@/components/painel/AbaDados";
+import AcaoPublicar from "@/components/painel/AcaoPublicar";
 import Compartilhar from "@/components/painel/Compartilhar";
 import EditorFotos from "@/components/painel/EditorFotos";
 import EditorPresentes from "@/components/painel/EditorPresentes";
 import PreviaConvite from "@/components/painel/PreviaConvite";
 import s from "@/components/painel/painel.module.css";
+import Icone, { type NomeIcone } from "@/components/plataforma/Icone";
 import { conectar } from "@/lib/db";
-import { dataCurta, listarNomes } from "@/lib/formato";
+import { listarNomes } from "@/lib/formato";
 import { formularioDoEvento } from "@/lib/formularioEvento";
 import { usuarioDaSessao } from "@/lib/painel";
 import { presentePainel } from "@/lib/presentes";
@@ -18,19 +20,27 @@ import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
 
-export const metadata: Metadata = { title: "Editar evento — Azuos Convida" };
+export const metadata: Metadata = { title: "Editar festa — Azuos Convida" };
 
-const ABAS = [
-  { chave: "dados", rotulo: "Dados" },
-  { chave: "fotos", rotulo: "Fotos" },
-  { chave: "presentes", rotulo: "Presentes" },
-  { chave: "previa", rotulo: "Prévia" },
-  { chave: "recebidos", rotulo: "Recebidos" },
-  { chave: "convidados", rotulo: "Convidados" },
-  { chave: "compartilhar", rotulo: "Compartilhar" },
-] as const;
+/* As seções do editor. `curto` é o rótulo da barra de baixo, no celular.
+   O grupo separa o que monta o convite do que só serve depois de publicado. */
+const SECOES = [
+  { chave: "dados", rotulo: "Dados da festa", curto: "Dados", icone: "lapis", grupo: "convite" },
+  { chave: "fotos", rotulo: "Fotos", curto: "Fotos", icone: "foto", grupo: "convite" },
+  { chave: "presentes", rotulo: "Presentes", curto: "Presentes", icone: "presente", grupo: "convite" },
+  { chave: "previa", rotulo: "Prévia do convite", curto: "Prévia", icone: "olho", grupo: "convite" },
+  { chave: "convidados", rotulo: "Confirmações", curto: "Convidados", icone: "pessoas", grupo: "festa" },
+  { chave: "recebidos", rotulo: "Presentes recebidos", curto: "Recebidos", icone: "grafico", grupo: "festa" },
+  { chave: "compartilhar", rotulo: "Compartilhar", curto: "Enviar", icone: "compartilhar", grupo: "festa" },
+] as const satisfies readonly {
+  chave: string;
+  rotulo: string;
+  curto: string;
+  icone: NomeIcone;
+  grupo: "convite" | "festa";
+}[];
 
-type Aba = (typeof ABAS)[number]["chave"];
+type Seccao = (typeof SECOES)[number]["chave"];
 
 type Props = { params: { id: string }; searchParams: { aba?: string } };
 
@@ -44,11 +54,17 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
   const doc = await Evento.findOne({ _id: params.id, anfitriaoId: usuario.id }).lean();
   if (!doc) notFound();
 
-  const aba: Aba = (ABAS.find((a) => a.chave === searchParams.aba)?.chave ?? "dados") as Aba;
+  const aba: Seccao = SECOES.find((x) => x.chave === searchParams.aba)?.chave ?? "dados";
   const tipo = ehTipoEvento(doc.tipo) ? doc.tipo : "festa";
   const formulario = formularioDoEvento(doc as Record<string, any>, tipo);
   const nomes = listarNomes(formulario.anfitrioes.filter(Boolean));
   const site = urlDoSite();
+  const dominio = site.replace(/^https?:\/\//, "");
+  const publicado = Boolean(doc.publicado);
+  const atual = SECOES.find((x) => x.chave === aba)!;
+
+  // A prévia já é o conteúdo principal da seção Prévia: lá a coluna sai de cena.
+  const comPrevia = aba !== "previa";
 
   const presentes =
     aba === "presentes"
@@ -57,93 +73,175 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
         )
       : [];
 
+  const linkSecao = (chave: Seccao) => `/painel/eventos/${params.id}?aba=${chave}`;
+
   return (
     <>
-      <div className={s.conteudo} style={{ paddingBottom: 14 }}>
-        <div className={s.cartaoTopo}>
-          <div>
-            <h1 className={s.titulo}>{nomes || "Novo evento"}</h1>
-            <p className={s.cartaoInfo}>
-              {TIPOS[tipo].rotulo}
-              {doc.data ? ` · ${dataCurta(new Date(doc.data))}` : ""}
-              <br />
-              <Link href={`/${doc.slug}`} target="_blank">
-                /{doc.slug}
-              </Link>
-            </p>
-          </div>
-          <span className={`${s.etiqueta} ${doc.publicado ? s.publicado : ""}`}>
-            {doc.publicado ? "Publicado" : "Rascunho"}
+      <header className={s.editorTopo}>
+        <Link
+          href="/painel"
+          className={`${s.botao} ${s.fantasma} ${s.redondo}`}
+          aria-label="Voltar para minhas festas"
+        >
+          <Icone nome="esquerda" />
+        </Link>
+
+        <span className={s.identidade}>
+          <span className={s.tituloEvento}>{nomes || "Festa sem nome"}</span>
+          <span className={s.subEvento}>
+            {TIPOS[tipo].rotulo} · {dominio}/{doc.slug}
           </span>
-        </div>
-      </div>
+        </span>
 
-      <nav className={s.abas}>
-        {ABAS.map(({ chave, rotulo }) => (
-          <Link
-            key={chave}
-            href={`/painel/eventos/${params.id}?aba=${chave}`}
-            className={`${s.aba} ${aba === chave ? s.abaAtiva : ""}`}
-            scroll={false}
-          >
-            {rotulo}
-          </Link>
-        ))}
-      </nav>
+        <span className={`${s.etiqueta} ${publicado ? s.publicado : ""} ${s.soDesktop}`}>
+          {publicado ? "Publicado" : "Rascunho"}
+        </span>
 
-      <main className={s.conteudo}>
-        {aba === "dados" && (
-          <AbaDados
-            eventoId={params.id}
-            formulario={formulario}
-            slug={String(doc.slug)}
-            publicado={Boolean(doc.publicado)}
-            urlBase={site.replace(/^https?:\/\//, "")}
-          />
-        )}
+        <a
+          className={`${s.botao} ${s.secundario} ${s.pequeno} ${s.soDesktop}`}
+          href={publicado ? `/${doc.slug}` : `/previa/${params.id}`}
+          target="_blank"
+          rel="noopener"
+        >
+          <Icone nome="olho" />
+          Abrir convite
+        </a>
 
-        {aba === "fotos" && <EditorFotos eventoId={params.id} fotos={formulario.fotos} />}
+        <AcaoPublicar eventoId={params.id} publicado={publicado} />
+      </header>
 
-        {aba === "presentes" && (
-          <EditorPresentes eventoId={params.id} presentes={presentes} tipo={tipo} />
-        )}
+      <div className={`${s.editorCorpo} ${comPrevia ? "" : s.editorCorpoSemPrevia}`}>
+        <nav className={s.navSecoes} aria-label="Seções da festa">
+          {SECOES.filter((x) => x.grupo === "convite").map(({ chave, rotulo, icone }) => (
+            <Link
+              key={chave}
+              href={linkSecao(chave)}
+              className={aba === chave ? s.navAtiva : ""}
+              scroll={false}
+            >
+              <Icone nome={icone} />
+              {rotulo}
+            </Link>
+          ))}
 
-        {aba === "previa" && (
-          <PreviaConvite
-            eventoId={params.id}
-            publicado={Boolean(doc.publicado)}
-            slug={String(doc.slug)}
-          />
-        )}
+          <p className={s.grupoNav}>Durante a festa</p>
 
-        {aba === "recebidos" && (
-          <>
-            <h2 className={s.secaoTitulo}>Presentes recebidos</h2>
+          {SECOES.filter((x) => x.grupo === "festa").map(({ chave, rotulo, icone }) => (
+            <Link
+              key={chave}
+              href={linkSecao(chave)}
+              className={aba === chave ? s.navAtiva : ""}
+              scroll={false}
+            >
+              <Icone nome={icone} />
+              {rotulo}
+            </Link>
+          ))}
+        </nav>
+
+        <main className={s.areaEditor}>
+          <div>
+            <h1 className={s.blocoTitulo}>{atual.rotulo}</h1>
+            <p className={s.blocoAjuda}>{AJUDA[aba]}</p>
+          </div>
+
+          {aba === "dados" && (
+            <AbaDados
+              eventoId={params.id}
+              formulario={formulario}
+              slug={String(doc.slug)}
+              publicado={publicado}
+              urlBase={dominio}
+            />
+          )}
+
+          {aba === "fotos" && <EditorFotos eventoId={params.id} fotos={formulario.fotos} />}
+
+          {aba === "presentes" && (
+            <EditorPresentes eventoId={params.id} presentes={presentes} tipo={tipo} />
+          )}
+
+          {aba === "previa" && (
+            <PreviaConvite eventoId={params.id} publicado={publicado} slug={String(doc.slug)} />
+          )}
+
+          {aba === "recebidos" && (
             <p className={s.vazio}>
               Os presentes pagos aparecem aqui — com convidado, valor, método e recado — depois que
               você conectar sua conta Mercado Pago.
             </p>
-          </>
-        )}
+          )}
 
-        {aba === "convidados" && (
-          <>
-            <h2 className={s.secaoTitulo}>Confirmações de presença</h2>
+          {aba === "convidados" && (
             <p className={s.vazio}>
-              Hoje a confirmação vai pelo WhatsApp que você cadastrou na aba Dados. A lista de
+              Hoje a confirmação vai pelo WhatsApp que você cadastrou em Dados da festa. A lista de
               convidados dentro do site entra na próxima etapa do produto.
             </p>
-          </>
-        )}
+          )}
 
-        {aba === "compartilhar" && (
-          <Compartilhar
-            url={`${site}/${doc.slug}`}
-            publicado={Boolean(doc.publicado)}
-            nomes={nomes}
-          />
+          {aba === "compartilhar" && (
+            <Compartilhar
+              url={`${site}/${doc.slug}`}
+              publicado={publicado}
+              nomes={nomes}
+            />
+          )}
+        </main>
+
+        {comPrevia && (
+          <aside className={s.colunaPrevia}>
+            <div className={s.barraPrevia}>
+              <span>Prévia ao vivo</span>
+              <a
+                className={`${s.botao} ${s.fantasma} ${s.pequeno}`}
+                href={`/previa/${params.id}`}
+                target="_blank"
+                rel="noopener"
+              >
+                Abrir
+              </a>
+            </div>
+            <div className={s.moldura}>
+              <div className={s.molduraTela}>
+                <iframe
+                  className={s.molduraQuadro}
+                  src={`/previa/${params.id}`}
+                  title="Prévia do convite"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+            <p className={s.legendaPrevia}>
+              É o que o convidado vê ao abrir o link. Salve as alterações para a prévia acompanhar.
+            </p>
+          </aside>
         )}
-      </main>
+      </div>
+
+      <nav className={s.barraInferior} aria-label="Seções da festa">
+        {SECOES.map(({ chave, curto, icone }) => (
+          <Link
+            key={chave}
+            href={linkSecao(chave)}
+            className={aba === chave ? s.navAtiva : ""}
+            scroll={false}
+          >
+            <Icone nome={icone} />
+            {curto}
+          </Link>
+        ))}
+      </nav>
     </>
   );
 }
+
+/** Uma linha por seção, dizendo o que ela resolve. */
+const AJUDA: Record<Seccao, string> = {
+  dados: "O que muda aqui aparece no convite. Nada vai para o ar antes de você publicar.",
+  fotos: "Três fotos: uma no topo, uma no meio e uma no fim do convite. Todas são opcionais.",
+  presentes: "Cada presente tem seu valor. O convidado escolhe, paga por Pix ou cartão e deixa um recado.",
+  previa: "O convite inteiro, com o tema do evento, exatamente como o convidado recebe.",
+  convidados: "Quem confirmou presença e quantas pessoas vêm.",
+  recebidos: "Quem presenteou, com qual valor e qual recado.",
+  compartilhar: "O link, o QR code e a mensagem pronta para o WhatsApp.",
+};

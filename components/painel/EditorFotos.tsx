@@ -56,12 +56,12 @@ export default function EditorFotos({
 
   return (
     <div className={s.fotos}>
-      <p className={s.ajuda}>
+      <p className={`${s.ajuda} ${s.fotosLargura}`}>
         Fotos na vertical ou quadradas funcionam melhor no celular. Enviamos uma versão reduzida
         (até 1600px) para o convite abrir rápido.
       </p>
 
-      {erro && <p className={s.erro}>{erro}</p>}
+      {erro && <p className={`${s.erro} ${s.fotosLargura}`}>{erro}</p>}
 
       {SLOTS.map(({ posicao, rotulo }) => (
         <div className={s.slotFoto} key={posicao}>

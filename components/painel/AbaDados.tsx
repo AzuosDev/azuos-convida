@@ -1,5 +1,8 @@
 "use client";
-// Aba Dados: edita o convite, troca o endereço, publica e exclui.
+// Seção "Dados da festa": edita o convite, troca o endereço e exclui o evento.
+// Publicar fica no topo do editor (AcaoPublicar), sempre no mesmo lugar — por
+// isso aqui avisamos quando há alteração ainda não salva, para ninguém publicar
+// uma versão antiga sem perceber.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { mensagemErro, pedirJson } from "@/lib/clienteApi";
@@ -13,7 +16,7 @@ export default function AbaDados({
   eventoId,
   formulario: iniciais,
   slug: slugInicial,
-  publicado: publicadoInicial,
+  publicado,
   urlBase,
 }: {
   eventoId: string;
@@ -25,10 +28,22 @@ export default function AbaDados({
   const router = useRouter();
   const [formulario, setFormulario] = useState(iniciais);
   const [slug, setSlug] = useState(slugInicial);
-  const [publicado, setPublicado] = useState(publicadoInicial);
+  const [alterado, setAlterado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [salvo, setSalvo] = useState(false);
+
+  function mudarFormulario(valor: FormularioEvento) {
+    setFormulario(valor);
+    setAlterado(true);
+    setSalvo(false);
+  }
+
+  function mudarSlug(valor: string) {
+    setSlug(valor);
+    setAlterado(true);
+    setSalvo(false);
+  }
 
   async function tentar(acao: () => Promise<void>) {
     setOcupado(true);
@@ -51,29 +66,13 @@ export default function AbaDados({
         dados: formulario,
       });
       setSalvo(true);
-      router.refresh();
-    });
-
-  const alternarPublicacao = () =>
-    tentar(async () => {
-      // Salva antes de publicar para a validação olhar os dados atuais.
-      await pedirJson(`/api/painel/eventos/${eventoId}`, "PATCH", {
-        tipo: formulario.tipo,
-        slug,
-        dados: formulario,
-      });
-      const resposta = await pedirJson<{ publicado: boolean }>(
-        `/api/painel/eventos/${eventoId}`,
-        "PATCH",
-        { publicado: !publicado }
-      );
-      setPublicado(resposta.publicado);
+      setAlterado(false);
       router.refresh();
     });
 
   const excluir = () =>
     tentar(async () => {
-      if (!confirm("Excluir este evento e toda a lista de presentes? Não dá para desfazer."))
+      if (!confirm("Excluir esta festa e toda a lista de presentes? Não dá para desfazer."))
         return;
       await pedirJson(`/api/painel/eventos/${eventoId}`, "DELETE");
       router.push("/painel");
@@ -83,13 +82,19 @@ export default function AbaDados({
     <div className={s.campos}>
       {erro && <p className={s.erro}>{erro}</p>}
       {salvo && <p className={s.sucesso}>Alterações salvas.</p>}
+      {alterado && !salvo && (
+        <p className={s.aviso}>
+          Você mexeu em algo e ainda não salvou. {publicado ? "O convite no ar continua com a versão anterior." : "Salve para a prévia acompanhar."}
+        </p>
+      )}
 
       <div className={s.campo}>
-        <label>Tipo de evento</label>
+        <label htmlFor="tipo-evento">Tipo de festa</label>
         <select
+          id="tipo-evento"
           value={formulario.tipo}
           onChange={(e) =>
-            setFormulario({ ...formulario, tipo: e.target.value as FormularioEvento["tipo"] })
+            mudarFormulario({ ...formulario, tipo: e.target.value as FormularioEvento["tipo"] })
           }
         >
           {listaDeTipos.map(({ tipo, rotulo }) => (
@@ -103,21 +108,15 @@ export default function AbaDados({
         </p>
       </div>
 
-      <CamposEvento valor={formulario} onChange={setFormulario} />
+      <CamposEvento valor={formulario} onChange={mudarFormulario} />
 
-      <CampoSlug valor={slug} onChange={setSlug} eventoId={eventoId} urlBase={urlBase} />
+      <CampoSlug valor={slug} onChange={mudarSlug} eventoId={eventoId} urlBase={urlBase} />
+
+      <hr className={s.separa} />
 
       <div className={s.acoes}>
         <button type="button" className={s.botao} disabled={ocupado} onClick={salvar}>
-          <span>{ocupado ? "Salvando..." : "Salvar alterações"}</span>
-        </button>
-        <button
-          type="button"
-          className={`${s.botao} ${s.secundario}`}
-          disabled={ocupado}
-          onClick={alternarPublicacao}
-        >
-          <span>{publicado ? "Voltar para rascunho" : "Publicar convite"}</span>
+          {ocupado ? "Salvando..." : "Salvar alterações"}
         </button>
         <button
           type="button"
@@ -125,7 +124,7 @@ export default function AbaDados({
           disabled={ocupado}
           onClick={excluir}
         >
-          <span>Excluir evento</span>
+          Excluir esta festa
         </button>
       </div>
     </div>

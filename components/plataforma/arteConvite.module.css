@@ -1,0 +1,147 @@
+/* Miniaturas de convite desenhadas em CSS, usadas pela PLATAFORMA.
+   Elas existem para que o painel nunca mostre um retângulo cinza fingindo ser
+   uma foto: quando o anfitrião ainda não subiu imagem, o cartão já parece um
+   convite. As cores daqui são de PAPEL (rosa, sálvia, dourado), não da marca:
+   são arte do produto, por isso não saem das variáveis --az-*. */
+
+.cena {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  font-family: var(--az-serif);
+}
+
+.papel {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  padding: 12px;
+  box-shadow: 0 8px 18px -12px rgb(60 30 20 / 0.5), inset 0 0 0 1px rgb(120 80 60 / 0.18);
+}
+
+/* Dentro da capa 16/9 do cartão de evento o papel fica em pé, como um convite
+   apoiado na mesa. */
+.retrato .papel { width: 46%; height: 88%; }
+
+.topo {
+  display: block;
+  font-size: 8.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  line-height: 1.5;
+}
+
+.nome { display: block; font-size: 19px; line-height: 1.1; font-weight: 500; }
+.script { font-family: var(--az-manuscrita); font-size: 24px; line-height: 1; }
+
+.regua { display: block; width: 28px; height: 1px; background: currentColor; opacity: 0.35; }
+
+.data {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  line-height: 1.5;
+}
+
+/* ---------- paletas de papel ---------- */
+
+.creme { background: linear-gradient(165deg, #fbf3ee, #f3e3da); color: #5c4636; }
+.creme .papel { background: #fffaf6; }
+
+.rosa { background: linear-gradient(165deg, #fbeff2, #f3dde3); color: #8a5a68; }
+.rosa .papel { background: #fffafb; }
+
+.salvia { background: linear-gradient(165deg, #eef3ec, #dde8dc); color: #4a5f4a; }
+.salvia .papel { background: #fbfdfa; }
+
+.noite { background: linear-gradient(165deg, #241f2e, #15121c); color: #e4cfa3; }
+.noite .papel {
+  background: #1d1826;
+  box-shadow: 0 8px 18px -12px #000, inset 0 0 0 1px rgb(228 207 163 / 0.3);
+}
+
+.confete { background: linear-gradient(165deg, #eee6ff, #ded0ff); color: #5b3fa8; }
+.confete .papel { background: #fdfbff; }
+
+.minimal { background: linear-gradient(165deg, #f2f2f3, #e3e3e5); color: #2a2a2e; }
+.minimal .papel { background: #fff; border-radius: 2px; }
+.minimal .nome {
+  font-family: var(--az-fonte-marca);
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- folha grande (telas de entrar/cadastrar) ---------- */
+
+.folha {
+  position: relative;
+  width: min(260px, 72%);
+  aspect-ratio: 3 / 4;
+  border-radius: 4px;
+  padding: 26px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  font-family: var(--az-serif);
+  background: #fffafb;
+  color: #8a5a68;
+  box-shadow: 0 36px 60px -34px rgb(40 20 10 / 0.55), inset 0 0 0 1px rgb(120 80 60 / 0.16);
+  animation: entraConvite 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* O único momento de movimento das telas da plataforma: o convite chega
+   como se fosse tirado do envelope. */
+@keyframes entraConvite {
+  from { opacity: 0; transform: translateY(22px) scale(0.965); filter: blur(7px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+.folha::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 1px solid currentColor;
+  opacity: 0.22;
+  border-radius: 2px;
+}
+
+.folhaTopo {
+  font-size: 10px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.folhaNome { font-family: var(--az-manuscrita); font-size: 42px; line-height: 1; }
+.folhaFrase { font-size: 13.5px; line-height: 1.5; opacity: 0.85; max-width: 22ch; }
+
+.folhaData {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.folhaData b {
+  font-family: var(--az-serif);
+  font-size: 30px;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: inherit;
+}

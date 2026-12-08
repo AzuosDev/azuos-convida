@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts"
+    "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "usuario": "tsx --env-file-if-exists=.env.local scripts/criarUsuario.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",

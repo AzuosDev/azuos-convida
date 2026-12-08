@@ -62,6 +62,11 @@
   --az-sombra-3: 0 24px 50px -28px rgb(22 14 38 / 0.28);
   --az-foco: 0 0 0 3px rgb(var(--az-destaque-rgb) / 0.26);
 
+  /* Sombra do botão primário: no claro tem o roxo da marca; no escuro, preto.
+     O roxo que brilha bonito no claro vira neon no escuro. */
+  --az-sombra-botao: 0 10px 22px -12px rgb(var(--az-primaria-rgb) / 0.9);
+  --az-sombra-botao-alta: 0 14px 28px -12px rgb(var(--az-primaria-rgb) / 1);
+
   /* --- cantos bem arredondados (tom acolhedor) --- */
   --az-r-sm: 10px;
   --az-r-md: 14px;
@@ -72,9 +77,14 @@
   /* --- tipografia --- */
   --az-fonte-marca: "Outfit", "Poppins", system-ui, sans-serif;
   --az-fonte: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Fontes das miniaturas de convite dentro do painel (arte, nunca interface). */
+  --az-serif: "Cormorant Garamond", Georgia, serif;
+  --az-manuscrita: "Great Vibes", cursive;
 
-  /* --- largura mobile-first --- */
-  --az-largura: 480px;
+  /* --- larguras --- */
+  --az-largura: 480px;      /* convite e telas estreitas */
+  --az-largura-app: 1180px; /* painel e landing no desktop */
+  --az-largura-folha: 780px;/* coluna de leitura/formulário */
 }
 
 /* Modo escuro — mesmos papéis, valores escuros do site da Azuos Dev. */
@@ -120,6 +130,8 @@ html[data-tema="escuro"] .azPlataforma {
   --az-sombra-1: 0 1px 2px rgb(0 0 0 / 0.5);
   --az-sombra-2: 0 10px 24px -14px rgb(0 0 0 / 0.7);
   --az-sombra-3: 0 24px 50px -28px rgb(0 0 0 / 0.85);
+  --az-sombra-botao: 0 8px 18px -10px rgb(0 0 0 / 0.8);
+  --az-sombra-botao-alta: 0 12px 24px -10px rgb(0 0 0 / 0.9);
 }
 
 /* --- base das telas da plataforma --- */
@@ -171,3 +183,26 @@ html[data-plataforma][data-tema="escuro"] { background: #0b0714; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* --- superfícies do navegador tematizadas --- */
+
+html[data-plataforma] { color-scheme: light; }
+html[data-plataforma][data-tema="escuro"] { color-scheme: dark; }
+
+.azPlataforma * { scrollbar-width: thin; scrollbar-color: var(--az-borda-forte) transparent; }
+.azPlataforma ::-webkit-scrollbar { width: 10px; height: 10px; }
+.azPlataforma ::-webkit-scrollbar-thumb {
+  background: var(--az-borda-forte);
+  border-radius: var(--az-r-pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.azPlataforma ::-webkit-scrollbar-track { background: transparent; }
+
+.azPlataforma input,
+.azPlataforma textarea { caret-color: var(--az-primaria); }
+
+/* O título balanceia a quebra de linha, como num convite impresso. */
+.azPlataforma h1,
+.azPlataforma h2,
+.azPlataforma h3 { text-wrap: balance; }

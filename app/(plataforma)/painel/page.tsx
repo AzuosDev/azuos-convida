@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import BarraTopoPainel from "@/components/painel/BarraTopoPainel";
+import CartaoEvento from "@/components/painel/CartaoEvento";
 import s from "@/components/painel/painel.module.css";
+import Icone from "@/components/plataforma/Icone";
+import RodapeAzuos from "@/components/plataforma/RodapeAzuos";
 import { conectar } from "@/lib/db";
-import { dataCurta, listarNomes } from "@/lib/formato";
+import { contagemDias, dataCurta, dataLonga, listarNomes } from "@/lib/formato";
 import { usuarioDaSessao } from "@/lib/painel";
 import type { EventoResumo } from "@/lib/tipos";
 import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
 
-export const metadata: Metadata = { title: "Meus eventos — Azuos Convida" };
+export const metadata: Metadata = { title: "Minhas festas — Azuos Convida" };
 
 export default async function PaginaPainel() {
   const usuario = await usuarioDaSessao();
@@ -31,6 +35,8 @@ export default async function PaginaPainel() {
   const eventos: EventoResumo[] = docs.map((doc) => {
     const tipo = ehTipoEvento(doc.tipo) ? doc.tipo : "festa";
     const anfitrioes = (doc.anfitrioes ?? []).map(String);
+    const data = doc.data ? new Date(doc.data) : null;
+    const fotos = [doc.fotos?.topo, doc.fotos?.meio, doc.fotos?.final].filter(Boolean);
     return {
       id: String(doc._id),
       slug: String(doc.slug),
@@ -39,56 +45,71 @@ export default async function PaginaPainel() {
       titulo: String(doc.titulo ?? ""),
       nomesAnfitrioes: listarNomes(anfitrioes) || "Sem nomes ainda",
       publicado: Boolean(doc.publicado),
-      dataCurta: doc.data ? dataCurta(new Date(doc.data)) : "",
+      dataCurta: data ? dataCurta(data) : "",
+      dataLonga: data ? dataLonga(data) : "",
+      contagem: data ? contagemDias(data) : "",
+      fotoTopo: String(doc.fotos?.topo ?? ""),
+      totalFotos: fotos.length,
       totalPresentes: contagem.get(String(doc._id)) ?? 0,
     };
   });
 
+  const primeiroNome = (usuario.nome || usuario.email).split(" ")[0];
+
   return (
-    <main className={s.conteudo}>
-      <div>
-        <h1 className={s.titulo}>Meus eventos</h1>
-        <p className={s.subtitulo}>
-          {eventos.length
-            ? "Toque em um evento para editar, ver os presentes e compartilhar o link."
-            : "Crie seu primeiro convite em poucos minutos."}
-        </p>
-      </div>
+    <>
+      <BarraTopoPainel nome={primeiroNome} />
 
-      <Link href="/painel/eventos/novo" className={s.botao}>
-        <span>Novo evento</span>
-      </Link>
-
-      {eventos.length === 0 ? (
-        <p className={s.vazio}>
-          Você ainda não tem eventos.
-          <br />
-          Comece escolhendo o tipo: casamento, aniversário, chá de bebê, chá de panela, formatura ou
-          festa.
-        </p>
-      ) : (
-        <div className={s.campos}>
-          {eventos.map((evento) => (
-            <Link key={evento.id} href={`/painel/eventos/${evento.id}`} className={s.cartao}>
-              <div className={s.cartaoTopo}>
-                <div>
-                  <div className={s.cartaoNome}>{evento.nomesAnfitrioes}</div>
-                  <div className={s.cartaoInfo}>
-                    {evento.rotuloTipo}
-                    {evento.dataCurta ? ` · ${evento.dataCurta}` : ""}
-                    <br />
-                    /{evento.slug} · {evento.totalPresentes}{" "}
-                    {evento.totalPresentes === 1 ? "presente" : "presentes"}
-                  </div>
-                </div>
-                <span className={`${s.etiqueta} ${evento.publicado ? s.publicado : ""}`}>
-                  {evento.publicado ? "Publicado" : "Rascunho"}
-                </span>
-              </div>
-            </Link>
-          ))}
+      <main className={`${s.folha} ${s.folhaLarga}`}>
+        <div className={s.cabecalhoPagina}>
+          <div>
+            <h1 className={`${s.titulo} ${s.tituloMedio}`}>Minhas festas</h1>
+            <p className={s.subtitulo}>
+              {eventos.length
+                ? "Abra uma festa para editar o convite, mexer na lista de presentes e compartilhar o link."
+                : "Crie seu primeiro convite em poucos minutos."}
+            </p>
+          </div>
+          <span className={s.espaco} />
+          <Link href="/painel/eventos/novo" className={`${s.botao} ${s.soDesktop}`}>
+            <Icone nome="mais" />
+            Nova festa
+          </Link>
         </div>
-      )}
-    </main>
+
+        {eventos.length === 0 ? (
+          <>
+            <p className={s.vazio}>
+              Você ainda não tem nenhuma festa aqui.
+              <br />
+              Comece escolhendo o tipo: casamento, aniversário, chá de bebê, chá de panela,
+              formatura ou festa.
+            </p>
+            <Link href="/painel/eventos/novo" className={s.botao}>
+              <Icone nome="mais" />
+              Criar minha primeira festa
+            </Link>
+          </>
+        ) : (
+          <div className={s.grade}>
+            {eventos.map((evento) => (
+              <CartaoEvento key={evento.id} evento={evento} />
+            ))}
+
+            <Link href="/painel/eventos/novo" className={s.cartaoNovo}>
+              <span>
+                <span className={s.circulo}>
+                  <Icone nome="mais" />
+                </span>
+                <span className={s.rotulo}>Nova festa</span>
+                <em>Casamento, aniversário, chá, formatura…</em>
+              </span>
+            </Link>
+          </div>
+        )}
+      </main>
+
+      <RodapeAzuos />
+    </>
   );
 }

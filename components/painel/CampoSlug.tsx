@@ -1,5 +1,6 @@
 "use client";
 // Endereço do convite. Gerado a partir dos nomes, editável e validado como único.
+// O domínio faz parte do campo: o anfitrião vê o link inteiro enquanto digita.
 import { useEffect, useState } from "react";
 import s from "./painel.module.css";
 
@@ -10,6 +11,17 @@ type Props = {
   eventoId?: string;
   urlBase: string;
 };
+
+/** Mesma limpeza do servidor: minúsculas, sem acento, só letras, números e hífen. */
+function limpar(bruto: string) {
+  return bruto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-{2,}/g, "-")
+    .slice(0, 60);
+}
 
 export default function CampoSlug({ valor, onChange, eventoId, urlBase }: Props) {
   const [estado, setEstado] = useState<{ conferindo: boolean; erro: string; livre: boolean }>({
@@ -46,28 +58,28 @@ export default function CampoSlug({ valor, onChange, eventoId, urlBase }: Props)
 
   return (
     <div className={s.campo}>
-      <label>Endereço do convite</label>
-      <input
-        value={valor}
-        placeholder="talita-e-kel"
-        onChange={(e) =>
-          onChange(
-            e.target.value
-              .toLowerCase()
-              .normalize("NFD")
-              .replace(/[\u0300-\u036f]/g, "")
-              .replace(/[^a-z0-9-]/g, "-")
-              .replace(/-{2,}/g, "-")
-              .slice(0, 60)
-          )
-        }
-      />
-      <p className={s.ajuda}>
-        {urlBase}/{valor || "seu-evento"}
-      </p>
+      <label htmlFor="endereco-convite">Endereço do convite</label>
+      <div className={s.prefixo}>
+        <span>{urlBase}/</span>
+        <input
+          id="endereco-convite"
+          value={valor}
+          placeholder="talita-e-kel"
+          autoCapitalize="none"
+          spellCheck={false}
+          onChange={(e) => onChange(limpar(e.target.value))}
+        />
+      </div>
       {estado.conferindo && <p className={s.ajuda}>Conferindo se está livre...</p>}
       {!estado.conferindo && estado.erro && <p className={s.erro}>{estado.erro}</p>}
-      {!estado.conferindo && estado.livre && <p className={s.sucesso}>Endereço disponível.</p>}
+      {!estado.conferindo && estado.livre && (
+        <p className={s.ajuda}>
+          <b className={s.ok}>Disponível.</b> Use letras, números e hífen.
+        </p>
+      )}
+      {!estado.conferindo && !estado.erro && !estado.livre && (
+        <p className={s.ajuda}>É o link que vai para o WhatsApp. Letras, números e hífen.</p>
+      )}
     </div>
   );
 }

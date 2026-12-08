@@ -1,7 +1,8 @@
-// Pré-visualização do convite dentro do painel.
+// Prévia do convite em tamanho de leitura, dentro do editor.
 // O iframe é a fronteira: o convite roda num documento próprio, carregando só o
 // CSS do tema do evento. Nenhuma variável --az-* da plataforma chega lá dentro,
 // e nenhuma regra do tema volta para cá.
+import Icone from "@/components/plataforma/Icone";
 import s from "./painel.module.css";
 
 export default function PreviaConvite({
@@ -15,16 +16,10 @@ export default function PreviaConvite({
 }) {
   return (
     <div className={s.campos}>
-      <h2 className={s.secaoTitulo}>Prévia do convite</h2>
-      <p className={s.ajuda}>
-        É exatamente o que seu convidado vê ao abrir o link, com o tema do evento. Role dentro do
-        quadro para ver o convite inteiro.
-      </p>
-
       {!publicado && (
         <p className={s.aviso}>
-          O convite ainda é um rascunho. Você consegue ver a prévia, mas quem abrir o link vê a
-          página de "não encontrado". Publique na aba Dados.
+          O convite ainda é um rascunho: você vê a prévia, mas quem abrir o link vê a página de
+          "não encontrado". Publique no botão do topo.
         </p>
       )}
 
@@ -43,6 +38,7 @@ export default function PreviaConvite({
         target="_blank"
         rel="noopener"
       >
+        <Icone nome="olho" />
         Abrir em uma aba nova
       </a>
     </div>

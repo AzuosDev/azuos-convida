@@ -29,6 +29,10 @@ export type SugestaoPresente = { nome: string; valor: number };
 
 type DefinicaoTipo = {
   rotulo: string;
+  /** Frase curta do cartão de escolha do assistente. */
+  resumo: string;
+  /** Exemplo desenhado na miniatura do cartão de escolha (não vai para o convite). */
+  exemplo: { topo: string; nome: string; data: string; script: boolean };
   /** Frase abaixo dos nomes: [um anfitrião, dois ou mais] */
   chamada: [string, string];
   /** Título padrão da lista de presentes */
@@ -50,6 +54,8 @@ type DefinicaoTipo = {
 export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
   casamento: {
     rotulo: "Casamento",
+    resumo: "Cerimônia, recepção, pais dos noivos e lista de presentes.",
+    exemplo: { topo: "Vamos casar", nome: "Talita & Kel", data: "09 mai 2026", script: true },
     chamada: ["Convida para o seu casamento", "Convidam para o seu casamento"],
     rotuloPresentes: "Lista de Presentes",
     rotuloAnfitrioes: "Nomes dos noivos",
@@ -77,6 +83,8 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
   },
   aniversario: {
     rotulo: "Aniversário",
+    resumo: "Idade, tema da festa e vaquinha do presente.",
+    exemplo: { topo: "Faço 30", nome: "Rafa", data: "Sáb · 21h", script: false },
     chamada: ["Convida para o seu aniversário", "Convidam para o aniversário"],
     rotuloPresentes: "Lista de Presentes",
     rotuloAnfitrioes: "Nome do aniversariante",
@@ -100,6 +108,8 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
   },
   "cha-de-bebe": {
     rotulo: "Chá de bebê",
+    resumo: "Nome do bebê, enxoval e fraldas por tamanho.",
+    exemplo: { topo: "Chá de bebê", nome: "Benício", data: "22 mar", script: true },
     chamada: ["Convida para o chá de bebê", "Convidam para o chá de bebê"],
     rotuloPresentes: "Lista do Bebê",
     rotuloAnfitrioes: "Nomes dos papais",
@@ -124,6 +134,8 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
   },
   "cha-de-panela": {
     rotulo: "Chá de panela",
+    resumo: "Lista da casa nova, com cota por item.",
+    exemplo: { topo: "Chá de panela", nome: "Bia & Léo", data: "05 abr", script: true },
     chamada: ["Convida para o chá de panela", "Convidam para o chá de panela"],
     rotuloPresentes: "Lista da Casa Nova",
     rotuloAnfitrioes: "Nomes dos noivos",
@@ -148,6 +160,8 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
   },
   formatura: {
     rotulo: "Formatura",
+    resumo: "Curso, instituição, colação e baile.",
+    exemplo: { topo: "Formatura", nome: "Enfermagem", data: "Turma 2026", script: false },
     chamada: ["Convida para a sua formatura", "Convidam para a sua formatura"],
     rotuloPresentes: "Lista de Presentes",
     rotuloAnfitrioes: "Nome do formando",
@@ -171,6 +185,8 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
   },
   festa: {
     rotulo: "Festa",
+    resumo: "Qualquer comemoração, do jeito que você quiser.",
+    exemplo: { topo: "Festa", nome: "Casa 12", data: "Sex · 22h", script: false },
     chamada: ["Convida para a sua festa", "Convidam para a sua festa"],
     rotuloPresentes: "Lista de Presentes",
     rotuloAnfitrioes: "Nome de quem convida",
@@ -221,4 +237,6 @@ const ROTULOS_PADRAO: Record<CampoExtra, string> = {
 export const listaDeTipos = TIPOS_EVENTO.map((tipo) => ({
   tipo,
   rotulo: TIPOS[tipo].rotulo,
+  resumo: TIPOS[tipo].resumo,
+  exemplo: TIPOS[tipo].exemplo,
 }));

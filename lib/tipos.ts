@@ -112,5 +112,12 @@ export type EventoResumo = {
   nomesAnfitrioes: string;
   publicado: boolean;
   dataCurta: string;
+  /** "9 de maio de 2026", vazio se ainda não tem data */
+  dataLonga: string;
+  /** "em 152 dias" / "é hoje" / "já passou"; vazio se não tem data */
+  contagem: string;
+  /** Foto do topo, quando o anfitrião já subiu uma */
+  fotoTopo: string;
+  totalFotos: number;
   totalPresentes: number;
 };

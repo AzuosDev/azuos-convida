@@ -1,33 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import BotaoSair from "@/components/painel/BotaoSair";
 import s from "@/components/painel/painel.module.css";
-import AlternarTema from "@/components/plataforma/AlternarTema";
-import LogoAzuosConvida from "@/components/plataforma/LogoAzuosConvida";
-import RodapeAzuos from "@/components/plataforma/RodapeAzuos";
 import { usuarioDaSessao } from "@/lib/painel";
 
+// Shell do painel: só confere a sessão e abre o palco de largura cheia.
+// Cada tela monta o próprio topo — a lista tem a barra da marca, o assistente
+// tem a trilha de passos e o editor tem a barra do evento. Assim nunca ficam
+// duas barras empilhadas na mesma tela.
 export default async function LayoutPainel({ children }: { children: React.ReactNode }) {
   // O middleware já barra quem não está logado; aqui é a segunda trava.
   const usuario = await usuarioDaSessao();
   if (!usuario) redirect("/entrar");
 
-  const primeiroNome = (usuario.nome || usuario.email).split(" ")[0];
-
-  return (
-    <div className={s.pagina}>
-      <header className={s.topo}>
-        <Link href="/painel" className={s.marca} aria-label="Azuos Convida — meus eventos">
-          <LogoAzuosConvida tamanho={28} />
-        </Link>
-        <div className={s.usuario}>
-          <span>{primeiroNome}</span>
-          <AlternarTema />
-          <BotaoSair />
-        </div>
-      </header>
-      {children}
-      <RodapeAzuos />
-    </div>
-  );
+  return <div className={s.appPagina}>{children}</div>;
 }

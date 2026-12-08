@@ -88,3 +88,31 @@ export function listarNomes(nomes: string[]) {
   if (limpos.length <= 1) return limpos[0] ?? "";
   return `${limpos.slice(0, -1).join(", ")} e ${limpos[limpos.length - 1]}`;
 }
+
+/** "9 de maio de 2026" — usado nos cartões e cabeçalhos do painel. */
+export function dataLonga(data: Date) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: FUSO,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(data);
+}
+
+/** Dias inteiros até a data (0 = hoje, negativo = já passou). */
+export function diasAte(data: Date, agora = new Date()) {
+  const dia = (d: Date) => {
+    const p = partes(d);
+    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day));
+  };
+  return Math.round((dia(data) - dia(agora)) / 86400000);
+}
+
+/** Contagem pronta para a tela: "em 152 dias", "hoje", "já passou". */
+export function contagemDias(data: Date, agora = new Date()) {
+  const dias = diasAte(data, agora);
+  if (dias === 0) return "é hoje";
+  if (dias === 1) return "amanhã";
+  if (dias > 1) return `em ${dias} dias`;
+  return "já passou";
+}
