@@ -590,6 +590,43 @@
   margin-top: 3px;
 }
 
+/* ---------- palco de escolha do tema (assistente) ---------- */
+
+.palcoTema {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+@media (min-width: 620px) {
+  .palcoTema { gap: 22px; }
+}
+
+.palcoArte {
+  position: relative;
+  width: min(300px, 62vw);
+  aspect-ratio: 3 / 4;
+  border-radius: var(--az-r-md);
+  overflow: hidden;
+  box-shadow: var(--az-sombra-3);
+}
+
+.legendaTema {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.legendaTema b {
+  font-family: var(--az-fonte-marca);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--az-texto);
+}
+.legendaTema span { font-size: 13.5px; color: var(--az-texto-suave); line-height: 1.55; max-width: 44ch; }
+
 /* ---------- cartão de escolha (tipo de festa) ---------- */
 
 .opcao {

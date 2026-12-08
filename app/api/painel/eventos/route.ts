@@ -6,7 +6,7 @@ import { slugDisponivel, slugUnico, validarSlug } from "@/lib/slug";
 import { ehTipoEvento } from "@/lib/tiposEvento";
 import { normalizarEvento } from "@/lib/validacaoEvento";
 import Evento from "@/models/Evento";
-import { TEMA_PADRAO, temas } from "@/temas";
+import { temaDoTipo, temas } from "@/temas";
 
 export async function POST(req: Request) {
   return executar(async () => {
@@ -32,7 +32,8 @@ export async function POST(req: Request) {
     const evento = await Evento.create({
       ...dados,
       slug,
-      tema: temas[tema] ? tema : TEMA_PADRAO,
+      // Sem tema escolhido, vale o tema indicado para o tipo da festa.
+      tema: temas[tema] ? tema : temaDoTipo(corpo.tipo),
       anfitriaoId: usuario.id,
       publicado: false,
     });

@@ -44,6 +44,7 @@ export default async function PaginaPainel() {
       slug: String(doc.slug),
       tipo,
       rotuloTipo: TIPOS[tipo].rotulo,
+      tema: String(doc.tema ?? ""),
       titulo: String(doc.titulo ?? ""),
       nomesAnfitrioes: listarNomes(anfitrioes) || "Sem nomes ainda",
       publicado: status === "publicado" && !doc.bloqueado,

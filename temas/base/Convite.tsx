@@ -1,15 +1,27 @@
 import Link from "next/link";
 import { IconeCheck, IconeLocal, IconePresente } from "@/components/Icones";
-import type { PropsConvite } from "../tipos";
-import Foto from "./Foto";
+import { diasAte } from "@/lib/formato";
+import type { DefinicaoTema, PropsConvite } from "../tipos";
+import { variaveisDoTema } from "./estilo";
 import "./fontes";
+import Foto from "./Foto";
+import Ornamento from "./Ornamento";
 import s from "./tema.module.css";
 
-export default function Convite({ evento }: PropsConvite) {
+/** O nome dos anfitriões muda de corpo conforme o estilo do tema. */
+const CLASSE_NOME = {
+  manuscrita: s.nomeManuscrita,
+  grande: s.nomeGrande,
+  caixa: s.nomeCaixa,
+} as const;
+
+export default function Convite({ evento, tema }: PropsConvite & { tema: DefinicaoTema }) {
   const { grupo1, grupo2 } = evento.familia;
   const temFamilia = Boolean(grupo1 || grupo2);
   const temAbertura = Boolean(evento.versiculo || evento.bencao || temFamilia);
   const [primeiro, segundo] = evento.anfitrioes;
+  const caixa = tema.estiloNome === "caixa";
+
   // Detalhe que só alguns tipos usam (idade, nome do bebê, curso/instituição)
   const detalhe = [
     evento.idade ? `${evento.idade} anos` : "",
@@ -19,16 +31,23 @@ export default function Convite({ evento }: PropsConvite) {
     .filter(Boolean)
     .join(" · ");
 
+  // Sem foto no topo a seção dos nomes vira capa desenhada: é o que impede um
+  // convite recém-criado de abrir como três linhas soltas numa página branca.
+  const temCapaFoto = Boolean(evento.fotos.topo);
+  const dias = evento.data ? diasAte(new Date(evento.data.iso)) : null;
+
   return (
-    <main className={s.convite}>
-      <Foto src={evento.fotos.topo} fade="baixo">
-        {evento.iniciais && (
-          <div className={s.monograma}>
-            <span className={s.primeira}>{evento.iniciais[0]}</span>
-            {evento.iniciais.slice(1)}
-          </div>
-        )}
-      </Foto>
+    <main className={s.convite} style={variaveisDoTema(tema)}>
+      {temCapaFoto && (
+        <Foto src={evento.fotos.topo} fade="baixo">
+          {evento.iniciais && (
+            <div className={s.monograma}>
+              <span className={s.primeira}>{evento.iniciais[0]}</span>
+              {evento.iniciais.slice(1)}
+            </div>
+          )}
+        </Foto>
+      )}
 
       {temAbertura && (
         <section className={s.secao}>
@@ -49,15 +68,16 @@ export default function Convite({ evento }: PropsConvite) {
                   </div>
                 ) : (
                   <div key={i} />
-                )
+                ),
               )}
             </div>
           )}
         </section>
       )}
 
-      <section className={`${s.secao} ${s.secaoNomes}`}>
-        <h1 className={s.nomes}>
+      <section className={`${s.secao} ${s.secaoNomes} ${temCapaFoto ? "" : s.capa}`}>
+        {!temCapaFoto && evento.iniciais && <span className={s.capaSelo}>{evento.iniciais}</span>}
+        <h1 className={`${s.nomes} ${CLASSE_NOME[tema.estiloNome]}`}>
           {segundo ? (
             <>
               {primeiro}
@@ -72,17 +92,26 @@ export default function Convite({ evento }: PropsConvite) {
         {detalhe && <p className={`${s.caps} ${s.menor}`}>{detalhe}</p>}
       </section>
 
-      <Foto src={evento.fotos.meio} fade="ambos" />
+      {evento.fotos.meio ? (
+        <Foto src={evento.fotos.meio} fade="ambos" />
+      ) : (
+        <Ornamento tipo={tema.ornamento} />
+      )}
 
       {(evento.data || evento.localPrincipal) && (
         <section className={s.secao}>
           {evento.data && (
             <>
               <p className={s.caps}>A realizar-se no dia</p>
-              <p className={s.data}>{evento.data.exibicao}</p>
+              <p className={`${s.data} ${caixa ? s.dataCaixa : ""}`}>{evento.data.exibicao}</p>
               <p className={s.caps}>
                 {evento.data.diaSemana}, <span className={s.hora}>{evento.data.hora}</span> horas
               </p>
+              {dias !== null && dias >= 0 && (
+                <p className={s.contagem}>
+                  {dias === 0 ? "é hoje" : dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`}
+                </p>
+              )}
             </>
           )}
           {evento.localPrincipal && (
@@ -109,7 +138,12 @@ export default function Convite({ evento }: PropsConvite) {
             </a>
           )}
           {evento.localSecundario?.mapa && (
-            <a className={s.botao} href={evento.localSecundario.mapa} target="_blank" rel="noopener">
+            <a
+              className={s.botao}
+              href={evento.localSecundario.mapa}
+              target="_blank"
+              rel="noopener"
+            >
               <IconeLocal />
               <span>Localização recepção</span>
             </a>
@@ -120,7 +154,7 @@ export default function Convite({ evento }: PropsConvite) {
               <span>Confirmação de presença</span>
             </a>
           )}
-          <Link className={s.botao} href={`/${evento.slug}/presentes`}>
+          <Link className={`${s.botao} ${s.cheio}`} href={`/${evento.slug}/presentes`}>
             <IconePresente />
             <span>Lista de presentes</span>
           </Link>
@@ -129,10 +163,16 @@ export default function Convite({ evento }: PropsConvite) {
 
       <section className={`${s.secao} ${s.secaoFinal}`}>
         <p className={`${s.caps} ${s.menor}`}>Com carinho,</p>
-        <p className={s.assinatura}>{evento.nomesAnfitrioes}</p>
+        <p className={`${s.assinatura} ${caixa ? s.assinaturaCaixa : ""}`}>
+          {evento.nomesAnfitrioes}
+        </p>
       </section>
 
-      <Foto src={evento.fotos.final} fade="cima" />
+      {evento.fotos.final ? (
+        <Foto src={evento.fotos.final} fade="cima" />
+      ) : (
+        <Ornamento tipo={tema.ornamento} fim />
+      )}
     </main>
   );
 }

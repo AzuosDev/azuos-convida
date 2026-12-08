@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-// Lista de presentes do tema clássico-rosa.
+// Lista de presentes, comum a todos os temas (cores e fontes vêm do tema).
 //
 // O convidado passa por três telas dentro do mesmo modal:
 //   1. dados   — nome, recado e (no valor livre) quanto quer dar
@@ -19,7 +19,8 @@ import { IconePresente } from "@/components/Icones";
 import { brl, valorComAcrescimo } from "@/lib/formato";
 import { linkWhatsapp } from "@/lib/telefone";
 import type { PresenteView } from "@/lib/tipos";
-import type { PropsListaPresentes } from "../tipos";
+import type { DefinicaoTema, PropsListaPresentes } from "../tipos";
+import { variaveisDoTema } from "./estilo";
 import "./fontes";
 import s from "./tema.module.css";
 
@@ -50,7 +51,11 @@ const PRESENTE_LIVRE: PresenteView = {
   esgotado: false,
 };
 
-export default function ListaPresentes({ evento, presentes }: PropsListaPresentes) {
+export default function ListaPresentes({
+  evento,
+  presentes,
+  tema,
+}: PropsListaPresentes & { tema: DefinicaoTema }) {
   const [escolhido, setEscolhido] = useState<PresenteView | null>(null);
   const [nome, setNome] = useState("");
   const [recado, setRecado] = useState("");
@@ -72,7 +77,7 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
   // valor livre o acréscimo entra aqui — igual ao que o servidor recalcula.
   const valorBase = ehLivre
     ? valorComAcrescimo(valorDigitado, evento.acrescimoPercentual)
-    : escolhido?.valorExibido ?? 0;
+    : (escolhido?.valorExibido ?? 0);
   const valorNoCartao =
     cartao.repassarTaxa && cartao.taxaPercentual
       ? Math.round(valorBase * (1 + cartao.taxaPercentual / 100) * 100) / 100
@@ -148,17 +153,19 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
           `Código: ${pedido.txid}`,
         ]
           .filter(Boolean)
-          .join("\n")
+          .join("\n"),
       )
     : "";
 
   return (
-    <main className={s.convite}>
+    <main className={s.convite} style={variaveisDoTema(tema)}>
       <div className={s.topoLista}>
         <Link href={`/${evento.slug}`} className={s.voltar}>
           ← Voltar ao convite
         </Link>
-        <h1 className={s.tituloLista}>Lista de Presentes</h1>
+        <h1 className={`${s.tituloLista} ${tema.estiloNome === "caixa" ? s.tituloListaCaixa : ""}`}>
+          Lista de Presentes
+        </h1>
         <p className={`${s.caps} ${s.subtituloLista}`}>
           Escolha um presente para {evento.nomesAnfitrioes}.
           <br />
@@ -233,7 +240,13 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
 
                 {pedido.pix ? (
                   <div className={s.qr}>
-                    <QRCodeSVG value={pedido.pix} size={196} fgColor="#1d1d1d" bgColor="#ffffff" level="M" />
+                    <QRCodeSVG
+                      value={pedido.pix}
+                      size={196}
+                      fgColor="#1d1d1d"
+                      bgColor="#ffffff"
+                      level="M"
+                    />
                   </div>
                 ) : (
                   <p className={s.erro}>O Pix deste convite não está disponível agora.</p>
@@ -320,7 +333,9 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
                   className={`${s.botao} ${s.cheio} ${s.botaoFim}`}
                   href={`/${evento.slug}/obrigado?p=${pedido.id}`}
                 >
-                  <span>{pedido.modoCartao === "mercadopago" ? "Ver meu presente" : "Já paguei"}</span>
+                  <span>
+                    {pedido.modoCartao === "mercadopago" ? "Ver meu presente" : "Já paguei"}
+                  </span>
                 </a>
 
                 {zap && (

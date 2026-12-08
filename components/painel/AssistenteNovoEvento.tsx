@@ -8,24 +8,34 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MiniConvite, PALETA_DO_TIPO } from "@/components/plataforma/ArteConvite";
+import { MiniConvite, PALETA_DO_TEMA, PALETA_DO_TIPO } from "@/components/plataforma/ArteConvite";
 import Icone, { type NomeIcone } from "@/components/plataforma/Icone";
 import LogoAzuosConvida from "@/components/plataforma/LogoAzuosConvida";
 import { mensagemErro, pedirJson } from "@/lib/clienteApi";
 import { dataCurta, dataDoFormulario } from "@/lib/formato";
 import { formularioVazio } from "@/lib/formularioEvento";
-import type { FormularioEvento, PresentePainel } from "@/lib/tipos";
+import type {
+  ConexaoMpView,
+  FormularioEvento,
+  FormularioRecebimento,
+  PresentePainel,
+} from "@/lib/tipos";
 import { listaDeTipos, TIPOS, type TipoEvento } from "@/lib/tiposEvento";
-import EditorFotos from "./EditorFotos";
+import AbaRecebimento from "./AbaRecebimento";
+import type { ResumoTema } from "./EditorAparencia";
 import EditorPresentes from "./EditorPresentes";
 import CampoSlug from "./CampoSlug";
 import s from "./painel.module.css";
 
+/* Seis passos, na ordem do protótipo aprovado. Fotos não entram aqui de
+   propósito: subir imagem é o que mais trava quem está criando a festa, e o
+   editor pede as fotos com calma depois. */
 const PASSOS = [
   { chave: "tipo", nome: "A festa", icone: "festa" },
   { chave: "quem", nome: "Quem convida", icone: "coracao" },
-  { chave: "fotos", nome: "Fotos", icone: "foto" },
+  { chave: "convite", nome: "O convite", icone: "envelope" },
   { chave: "presentes", nome: "Presentes", icone: "presente" },
+  { chave: "recebimento", nome: "Recebimento", icone: "pix" },
   { chave: "link", nome: "O link", icone: "link" },
 ] as const satisfies readonly { chave: string; nome: string; icone: NomeIcone }[];
 
@@ -34,31 +44,51 @@ type Passo = (typeof PASSOS)[number]["chave"];
 const TITULOS: Record<Passo, string> = {
   tipo: "O que vocês vão comemorar?",
   quem: "Quem assina o convite?",
-  fotos: "As fotos da festa",
+  convite: "Como o convite vai ser?",
   presentes: "A lista de presentes",
+  recebimento: "Onde o presente cai",
   link: "Seu convite mora aqui",
 };
 
 const SUBTITULOS: Record<Passo, string> = {
   tipo: "Escolha o tipo. Os campos do convite e as sugestões de presentes se ajustam sozinhos — e dá para mudar depois.",
   quem: "O nome e a data já entram na capa do convite. Se ainda não sabem o dia, podem deixar para depois.",
-  fotos: "Todas são opcionais. Fotos na vertical ou quadradas ficam melhores no celular.",
+  convite:
+    "Escolha o papel da festa. O convite já fica pronto assim, sem foto nenhuma — as fotos entram depois, no editor.",
   presentes: "Cada presente tem seu valor. Comece pela lista sugerida e mude o que quiser.",
+  recebimento: "O Pix cai direto na sua conta, sem taxa da Azuos. O cartão é opcional.",
   link: "Esse é o endereço que vai para o WhatsApp. Pode trocar enquanto o convite for rascunho.",
 };
 
 const BOTOES: Record<Passo, string> = {
   tipo: "Continuar",
   quem: "Salvar e continuar",
-  fotos: "Continuar",
+  convite: "Continuar",
   presentes: "Continuar",
+  recebimento: "Continuar",
   link: "Salvar e ir para a publicação",
 };
 
-export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
+type Props = {
+  urlBase: string;
+  temas: ResumoTema[];
+  /** Temas que o plano da conta libera, na ordem do registro */
+  temasLiberados: string[];
+  recebimentoInicial: FormularioRecebimento;
+  mp: { disponivel: boolean; conexao: ConexaoMpView; aviso: string };
+};
+
+export default function AssistenteNovoEvento({
+  urlBase,
+  temas,
+  temasLiberados,
+  recebimentoInicial,
+  mp,
+}: Props) {
   const router = useRouter();
   const [passo, setPasso] = useState<Passo>("tipo");
   const [formulario, setFormulario] = useState<FormularioEvento>(formularioVazio("casamento"));
+  const [tema, setTema] = useState(temasLiberados[0] ?? "");
   const [slug, setSlug] = useState("");
   const [eventoId, setEventoId] = useState<string | null>(null);
   const [presentes] = useState<PresentePainel[]>([]);
@@ -71,8 +101,30 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
   const dataEscolhida = formulario.data ? dataDoFormulario(formulario.data) : null;
   const proximo = PASSOS[indice + 1];
 
+  // O carrossel só anda pelos temas que a conta pode usar: nada de beco sem saída.
+  const escolhiveis = temas.filter((x) => temasLiberados.includes(x.slug));
+  const bloqueados = temas.filter((x) => !temasLiberados.includes(x.slug));
+  const posicaoTema = Math.max(
+    0,
+    escolhiveis.findIndex((x) => x.slug === tema),
+  );
+  const temaAtual = escolhiveis[posicaoTema];
+
+  /** Troca o tema e salva no rascunho: a escolha não se perde ao voltar. */
+  const girarTema = (passos: number) => {
+    if (escolhiveis.length < 2) return;
+    const total = escolhiveis.length;
+    const novo = escolhiveis[(posicaoTema + passos + total) % total];
+    setTema(novo.slug);
+    if (eventoId)
+      pedirJson(`/api/painel/eventos/${eventoId}`, "PATCH", { tema: novo.slug }).catch(() => {});
+  };
+
   function escolherTipo(tipo: TipoEvento) {
     const novo = formularioVazio(tipo);
+    // O tema indicado para o tipo vira a sugestão — se o plano liberar.
+    const indicado = escolhiveis.find((x) => x.tiposIndicados.includes(tipo));
+    if (indicado) setTema(indicado.slug);
     // Mantém o que já foi digitado ao trocar de tipo.
     setFormulario({
       ...novo,
@@ -113,12 +165,12 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
         const criado = await pedirJson<{ id: string; slug: string }>(
           "/api/painel/eventos",
           "POST",
-          formulario
+          { ...formulario, tema },
         );
         setEventoId(criado.id);
         setSlug(criado.slug);
       }
-      setPasso("fotos");
+      setPasso("convite");
     });
 
   /** Salva o rascunho pronto e leva para a tela de publicação (paga). */
@@ -135,8 +187,9 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
   function avancar() {
     if (passo === "tipo") return setPasso("quem");
     if (passo === "quem") return salvarQuem();
-    if (passo === "fotos") return setPasso("presentes");
-    if (passo === "presentes") return setPasso("link");
+    if (passo === "convite") return setPasso("presentes");
+    if (passo === "presentes") return setPasso("recebimento");
+    if (passo === "recebimento") return setPasso("link");
     return publicar();
   }
 
@@ -277,8 +330,56 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
           </>
         )}
 
-        {passo === "fotos" && eventoId && (
-          <EditorFotos eventoId={eventoId} fotos={formulario.fotos} />
+        {passo === "convite" && temaAtual && (
+          <>
+            <div className={s.palcoTema}>
+              <button
+                type="button"
+                className={`${s.botao} ${s.fantasma} ${s.redondo}`}
+                onClick={() => girarTema(-1)}
+                disabled={escolhiveis.length < 2}
+                aria-label="Tema anterior"
+              >
+                <Icone nome="esquerda" />
+              </button>
+
+              <div className={s.palcoArte}>
+                <MiniConvite
+                  grande
+                  paleta={PALETA_DO_TEMA[temaAtual.slug] ?? "creme"}
+                  topo={definicao.rotulo}
+                  nome={nomes.join(" e ") || "Sua festa"}
+                  data={dataEscolhida ? dataCurta(dataEscolhida) : ""}
+                  script={temaAtual.script}
+                />
+              </div>
+
+              <button
+                type="button"
+                className={`${s.botao} ${s.fantasma} ${s.redondo}`}
+                onClick={() => girarTema(1)}
+                disabled={escolhiveis.length < 2}
+                aria-label="Próximo tema"
+              >
+                <Icone nome="direita" />
+              </button>
+            </div>
+
+            <div className={s.legendaTema}>
+              <b>{temaAtual.nome}</b>
+              <span>{temaAtual.descricao}</span>
+              <span className={s.chip}>
+                {posicaoTema + 1} de {escolhiveis.length}
+              </span>
+            </div>
+
+            {bloqueados.length > 0 && (
+              <p className={s.notaRoxa}>
+                Mais {bloqueados.length} {bloqueados.length === 1 ? "tema" : "temas"} (
+                {bloqueados.map((x) => x.nome).join(", ")}) entram nos planos pagos.
+              </p>
+            )}
+          </>
         )}
 
         {passo === "presentes" && eventoId && (
@@ -288,6 +389,10 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
             presentes={presentes}
             tipo={formulario.tipo}
           />
+        )}
+
+        {passo === "recebimento" && eventoId && (
+          <AbaRecebimento eventoId={eventoId} recebimento={recebimentoInicial} mp={mp} />
         )}
 
         {passo === "link" && eventoId && (
@@ -308,17 +413,9 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
 
             <p className={s.notaRoxa}>
               Montar o convite é grátis. O próximo passo mostra o <b>plano da sua festa</b> e o Pix
-              para colocar o convite no ar — e <b>textos, locais e confirmação de presença</b> você
-              completa no editor quando quiser.
-            </p>
-
-            <p className={s.aviso}>
-              Falta dizer <b>onde você recebe os presentes</b>: sua chave Pix fica na aba
-              Recebimento do editor, e o convite só vai para o ar depois disso. O dinheiro cai
-              direto na sua conta, sem taxa da Azuos.{" "}
-              <Link href={`/painel/eventos/${eventoId}?aba=recebimento`} className={s.textual}>
-                Configurar o recebimento
-              </Link>
+              para colocar o convite no ar — e{" "}
+              <b>fotos, textos, locais e confirmação de presença</b> você completa no editor quando
+              quiser.
             </p>
 
             <Link href={`/painel/eventos/${eventoId}`} className={s.textual}>
@@ -344,7 +441,9 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
 
           <span className={s.espaco} />
           <span className={s.pistaRodape}>
-            {passo === "link" ? "Nada vai para o ar sem você confirmar." : "Dá para mudar tudo isso depois."}
+            {passo === "link"
+              ? "Nada vai para o ar sem você confirmar."
+              : "Dá para mudar tudo isso depois."}
           </span>
 
           <button type="button" className={s.botao} disabled={ocupado} onClick={avancar}>

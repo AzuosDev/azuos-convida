@@ -7,7 +7,18 @@ import s from "./arteConvite.module.css";
 
 export type Paleta = "creme" | "rosa" | "salvia" | "noite" | "confete" | "minimal";
 
-/** Cada tipo de festa tem um papel que combina com ele. */
+/** O papel da miniatura, por tema do convite. Mantém o painel e o convite
+ *  de verdade falando a mesma língua: o cartão mostra o tema escolhido. */
+export const PALETA_DO_TEMA: Record<string, Paleta> = {
+  "classico-rosa": "rosa",
+  "creme-sereno": "creme",
+  salvia: "salvia",
+  confete: "confete",
+  noite: "noite",
+  minimal: "minimal",
+};
+
+/** Cada tipo de festa tem um papel que combina com ele, quando ainda não há tema. */
 export const PALETA_DO_TIPO: Record<TipoEvento, Paleta> = {
   casamento: "rosa",
   aniversario: "confete",
@@ -27,11 +38,16 @@ type MiniProps = {
   script?: boolean;
   /** Papel em pé, para a capa 16/9 do cartão de evento. */
   retrato?: boolean;
+  /** Tipografia maior, para o palco de escolha de tema no assistente. */
+  grande?: boolean;
 };
 
-export function MiniConvite({ paleta, topo, nome, data, script, retrato }: MiniProps) {
+export function MiniConvite({ paleta, topo, nome, data, script, retrato, grande }: MiniProps) {
   return (
-    <span className={`${s.cena} ${s[paleta]} ${retrato ? s.retrato : ""}`} aria-hidden="true">
+    <span
+      className={`${s.cena} ${s[paleta]} ${retrato ? s.retrato : ""} ${grande ? s.grande : ""}`}
+      aria-hidden="true"
+    >
       <span className={s.papel}>
         {topo && <span className={s.topo}>{topo}</span>}
         <span className={`${s.nome} ${script ? s.script : ""}`}>{nome}</span>

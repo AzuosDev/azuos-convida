@@ -116,15 +116,26 @@ models/         schemas do Mongoose (Usuario, Evento, Presente, Pagamento)
 testes/         testes unitários (node:test + tsx)
 auth.ts         Auth.js: Google + e-mail/senha, sessão em JWT
 components/painel/  painel do anfitrião (formulários, fotos, presentes, compartilhar)
-temas/          temas visuais — cada um exporta Convite, ListaPresentes, Obrigado e paleta
+temas/base/     estrutura das páginas do convidado, dirigida pela paleta do tema
+temas/<slug>/   um tema: paleta, fontes, estilo do nome e ornamento
 components/     peças compartilhadas entre temas (ícones)
 scripts/seed.ts evento de exemplo
 ```
 
 ## Temas
-Hoje existe o `classico-rosa` (visual original do convite de casamento).
-Para criar outro: copiar a pasta em `temas/`, seguir o contrato de `temas/tipos.ts`
-e registrar em `temas/index.ts`.
+São seis: `classico-rosa` (o visual original do convite de casamento),
+`creme-sereno`, `salvia`, `confete`, `noite` e `minimal`. Todos usam a mesma
+estrutura, em `temas/base/` — é ela que garante que um convite **sem foto
+nenhuma** já pareça um convite: capa desenhada, ornamento no lugar da foto do
+meio e contagem regressiva.
+
+Um tema é só uma definição: paleta, fontes, estilo do nome e ornamento
+(`temas/tipos.ts`). Para criar outro, escreva `temas/<slug>/index.ts` chamando
+`criarTema` e registre em `temas/index.ts` — a ordem da lista importa, porque o
+plano grátis libera os primeiros (`temasPermitidos` em `lib/planos.ts`).
+
+O anfitrião escolhe na seção **Aparência** do editor e no passo **O convite** do
+assistente, com a prévia ao vivo ao lado.
 
 ## Variáveis de ambiente
 Veja o `.env.example`. Nunca commite `.env*`.

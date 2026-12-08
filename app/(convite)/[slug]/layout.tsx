@@ -13,6 +13,10 @@ export default async function LayoutConvite({
 }) {
   // Consulta em cache por requisição: a página filha reaproveita a mesma leitura.
   const evento = await buscarEventoPublicado(params.slug);
-  const { paleta } = obterTema(evento?.tema);
-  return <MolduraConvite paleta={paleta}>{children}</MolduraConvite>;
+  const { paleta, escuro } = obterTema(evento?.tema);
+  return (
+    <MolduraConvite paleta={paleta} escuro={escuro}>
+      {children}
+    </MolduraConvite>
+  );
 }

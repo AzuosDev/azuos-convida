@@ -8,6 +8,15 @@
   color: var(--convite-texto, #1d1d1d);
 }
 
+/* A partir do tablet a página vira a mesa onde o convite está apoiado. */
+@media (min-width: 760px) {
+  .moldura {
+    background: var(--convite-cena, var(--convite-fundo-pagina, #ffffff));
+    background-attachment: fixed;
+    padding: 0 20px;
+  }
+}
+
 /* ------------------------------------------------------------------------
    Convite ainda não publicado (ou fora do ar).
    Página neutra, sem um único dado do evento: o endereço pode existir, mas

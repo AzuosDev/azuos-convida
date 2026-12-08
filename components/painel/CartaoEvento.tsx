@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 // Cartão de uma festa na lista do painel.
 // A capa mostra a foto do topo quando existe; enquanto não existe, a plataforma
-// desenha uma miniatura de convite no papel do tipo de festa — o cartão já
+// desenha uma miniatura de convite no papel do tema escolhido — o cartão já
 // parece um convite desde o primeiro minuto, sem retângulo cinza.
 import Link from "next/link";
-import { MiniConvite, PALETA_DO_TIPO } from "@/components/plataforma/ArteConvite";
+import { MiniConvite, PALETA_DO_TEMA, PALETA_DO_TIPO } from "@/components/plataforma/ArteConvite";
 import Icone from "@/components/plataforma/Icone";
 import type { EventoResumo } from "@/lib/tipos";
 import { TIPOS } from "@/lib/tiposEvento";
@@ -21,7 +21,7 @@ export default function CartaoEvento({ evento }: { evento: EventoResumo }) {
         ) : (
           <MiniConvite
             retrato
-            paleta={PALETA_DO_TIPO[evento.tipo]}
+            paleta={PALETA_DO_TEMA[evento.tema] ?? PALETA_DO_TIPO[evento.tipo]}
             topo={evento.rotuloTipo}
             nome={evento.nomesAnfitrioes}
             data={evento.dataCurta}

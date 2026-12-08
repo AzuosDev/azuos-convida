@@ -34,10 +34,10 @@ export default async function PaginaPrevia({ params }: Props) {
 
   const registro = doc as Record<string, any>;
   const evento = montarEventoView(registro, await contaMpDoEvento(registro));
-  const { Convite, paleta } = obterTema(evento.tema);
+  const { Convite, paleta, escuro } = obterTema(evento.tema);
 
   return (
-    <MolduraConvite paleta={paleta}>
+    <MolduraConvite paleta={paleta} escuro={escuro}>
       <Convite evento={evento} />
     </MolduraConvite>
   );

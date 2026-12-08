@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { brl } from "@/lib/formato";
-import type { PropsObrigado } from "../tipos";
+import type { DefinicaoTema, PropsObrigado } from "../tipos";
+import { variaveisDoTema } from "./estilo";
 import "./fontes";
 import s from "./tema.module.css";
 
@@ -12,7 +13,13 @@ import s from "./tema.module.css";
  * confirma é o anfitrião; no Mercado Pago nasce "pendente" e o webhook o
  * confirma sozinho, em geral em segundos.
  */
-export default function Obrigado({ evento, status, pagamento }: PropsObrigado) {
+export default function Obrigado({
+  evento,
+  status,
+  pagamento,
+  tema,
+}: PropsObrigado & { tema: DefinicaoTema }) {
+  const caixa = tema.estiloNome === "caixa";
   const pendente = pagamento ? pagamento.status === "pendente" : status === "pendente";
   const confirmado = pagamento?.status === "confirmado";
   const cancelado = pagamento?.status === "cancelado";
@@ -30,8 +37,8 @@ export default function Obrigado({ evento, status, pagamento }: PropsObrigado) {
           : "Seu presente foi recebido com muito carinho.";
 
   return (
-    <main className={`${s.convite} ${s.obrigado}`}>
-      <h1 className={s.obrigadoTitulo}>{titulo}</h1>
+    <main className={`${s.convite} ${s.obrigado}`} style={variaveisDoTema(tema)}>
+      <h1 className={`${s.obrigadoTitulo} ${caixa ? s.obrigadoTituloCaixa : ""}`}>{titulo}</h1>
 
       <p className={`${s.caps} ${s.obrigadoTexto}`}>{texto}</p>
 
@@ -65,7 +72,9 @@ export default function Obrigado({ evento, status, pagamento }: PropsObrigado) {
         </div>
       )}
 
-      <p className={`${s.assinatura} ${s.obrigadoAssinatura}`}>{evento.nomesAnfitrioes}</p>
+      <p className={`${s.assinatura} ${s.obrigadoAssinatura} ${caixa ? s.assinaturaCaixa : ""}`}>
+        {evento.nomesAnfitrioes}
+      </p>
 
       <div className={`${s.botoes} ${s.obrigadoBotoes}`}>
         {pendente && pagamento && (
@@ -83,7 +92,10 @@ export default function Obrigado({ evento, status, pagamento }: PropsObrigado) {
           </Link>
         )}
 
-        <Link href={`/${evento.slug}`} className={`${s.botao} ${pendente || cancelado ? "" : s.cheio}`}>
+        <Link
+          href={`/${evento.slug}`}
+          className={`${s.botao} ${pendente || cancelado ? "" : s.cheio}`}
+        >
           <span>Voltar ao convite</span>
         </Link>
       </div>

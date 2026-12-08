@@ -169,6 +169,8 @@ export type EventoResumo = {
   slug: string;
   tipo: TipoEvento;
   rotuloTipo: string;
+  /** Slug do tema escolhido — a miniatura do cartão usa o papel dele */
+  tema: string;
   titulo: string;
   nomesAnfitrioes: string;
   publicado: boolean;

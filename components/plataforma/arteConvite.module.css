@@ -54,6 +54,15 @@
   line-height: 1.5;
 }
 
+/* No palco de escolha de tema o papel é grande: a tipografia acompanha. */
+.grande { padding: 22px; }
+.grande .papel { gap: 10px; padding: 26px 22px; border-radius: 8px; }
+.grande .topo { font-size: 11px; }
+.grande .nome { font-size: 30px; }
+.grande .script { font-size: 42px; }
+.grande .regua { width: 48px; }
+.grande .data { font-size: 11.5px; }
+
 /* ---------- paletas de papel ---------- */
 
 .creme { background: linear-gradient(165deg, #fbf3ee, #f3e3da); color: #5c4636; }

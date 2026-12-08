@@ -6,9 +6,11 @@ import AbaDados from "@/components/painel/AbaDados";
 import AbaRecebidos from "@/components/painel/AbaRecebidos";
 import AbaRecebimento from "@/components/painel/AbaRecebimento";
 import AcaoPublicar from "@/components/painel/AcaoPublicar";
+import EditorAparencia from "@/components/painel/EditorAparencia";
 import Compartilhar from "@/components/painel/Compartilhar";
 import EditorFotos from "@/components/painel/EditorFotos";
 import EditorPresentes from "@/components/painel/EditorPresentes";
+import PreviaAoVivo from "@/components/painel/PreviaAoVivo";
 import PreviaConvite from "@/components/painel/PreviaConvite";
 import s from "@/components/painel/painel.module.css";
 import Icone, { type NomeIcone } from "@/components/plataforma/Icone";
@@ -17,6 +19,7 @@ import { conectar } from "@/lib/db";
 import { listarNomes } from "@/lib/formato";
 import { formularioDoEvento, recebimentoDoEvento } from "@/lib/formularioEvento";
 import { usuarioDaSessao } from "@/lib/painel";
+import { limitesDaConta, temasPermitidos } from "@/lib/planos";
 import { ROTULO_STATUS, situacaoDoEvento } from "@/lib/publicacao";
 import { pagamentoPainel } from "@/lib/recebidos";
 import { presentePainel } from "@/lib/presentes";
@@ -25,6 +28,7 @@ import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
 import Evento from "@/models/Evento";
 import Pagamento from "@/models/Pagamento";
 import Presente from "@/models/Presente";
+import { resumoDosTemas } from "@/temas";
 
 export const metadata: Metadata = { title: "Editar festa — Azuos Convida" };
 
@@ -33,12 +37,43 @@ export const metadata: Metadata = { title: "Editar festa — Azuos Convida" };
 const SECOES = [
   { chave: "dados", rotulo: "Dados da festa", curto: "Dados", icone: "lapis", grupo: "convite" },
   { chave: "fotos", rotulo: "Fotos", curto: "Fotos", icone: "foto", grupo: "convite" },
-  { chave: "presentes", rotulo: "Presentes", curto: "Presentes", icone: "presente", grupo: "convite" },
+  {
+    chave: "presentes",
+    rotulo: "Presentes",
+    curto: "Presentes",
+    icone: "presente",
+    grupo: "convite",
+  },
+  { chave: "aparencia", rotulo: "Aparência", curto: "Tema", icone: "paleta", grupo: "convite" },
   { chave: "recebimento", rotulo: "Recebimento", curto: "Receber", icone: "pix", grupo: "convite" },
-  { chave: "previa", rotulo: "Prévia do convite", curto: "Prévia", icone: "olho", grupo: "convite" },
-  { chave: "convidados", rotulo: "Confirmações", curto: "Convidados", icone: "pessoas", grupo: "festa" },
-  { chave: "recebidos", rotulo: "Presentes recebidos", curto: "Recebidos", icone: "grafico", grupo: "festa" },
-  { chave: "compartilhar", rotulo: "Compartilhar", curto: "Enviar", icone: "compartilhar", grupo: "festa" },
+  {
+    chave: "previa",
+    rotulo: "Prévia do convite",
+    curto: "Prévia",
+    icone: "olho",
+    grupo: "convite",
+  },
+  {
+    chave: "convidados",
+    rotulo: "Confirmações",
+    curto: "Convidados",
+    icone: "pessoas",
+    grupo: "festa",
+  },
+  {
+    chave: "recebidos",
+    rotulo: "Presentes recebidos",
+    curto: "Recebidos",
+    icone: "grafico",
+    grupo: "festa",
+  },
+  {
+    chave: "compartilhar",
+    rotulo: "Compartilhar",
+    curto: "Enviar",
+    icone: "compartilhar",
+    grupo: "festa",
+  },
 ] as const satisfies readonly {
   chave: string;
   rotulo: string;
@@ -78,7 +113,7 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
   const presentes =
     aba === "presentes"
       ? (await Presente.find({ eventoId: params.id }).sort({ ordem: 1, createdAt: 1 }).lean()).map(
-          (p) => presentePainel(p as Record<string, any>)
+          (p) => presentePainel(p as Record<string, any>),
         )
       : [];
 
@@ -94,8 +129,18 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
 
   const pagamentos =
     aba === "recebidos"
-      ? (await Pagamento.find({ eventoId: params.id }).sort({ createdAt: -1 }).limit(500).lean()).map(
-          (p) => pagamentoPainel(p as Record<string, any>)
+      ? (
+          await Pagamento.find({ eventoId: params.id }).sort({ createdAt: -1 }).limit(500).lean()
+        ).map((p) => pagamentoPainel(p as Record<string, any>))
+      : [];
+
+  // Temas: a lista é estática, mas quais deles a conta pode usar depende do plano.
+  const temas = resumoDosTemas();
+  const liberados =
+    aba === "aparencia"
+      ? temasPermitidos(
+          temas.map((x) => x.slug),
+          await limitesDaConta(usuario.plano),
         )
       : [];
 
@@ -187,6 +232,22 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
             <EditorPresentes eventoId={params.id} presentes={presentes} tipo={tipo} />
           )}
 
+          {aba === "aparencia" && (
+            <EditorAparencia
+              eventoId={params.id}
+              temaAtual={String(doc.tema ?? "")}
+              temas={temas}
+              liberados={liberados}
+              exemplo={{
+                topo: TIPOS[tipo].rotulo,
+                nome: nomes || "Sua festa",
+                data: formulario.data
+                  ? formulario.data.slice(0, 10).split("-").reverse().join("/")
+                  : "",
+              }}
+            />
+          )}
+
           {aba === "previa" && (
             <PreviaConvite eventoId={params.id} publicado={publicado} slug={String(doc.slug)} />
           )}
@@ -232,14 +293,7 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
               </a>
             </div>
             <div className={s.moldura}>
-              <div className={s.molduraTela}>
-                <iframe
-                  className={s.molduraQuadro}
-                  src={`/previa/${params.id}`}
-                  title="Prévia do convite"
-                  loading="lazy"
-                />
-              </div>
+              <PreviaAoVivo eventoId={params.id} />
             </div>
             <p className={s.legendaPrevia}>
               É o que o convidado vê ao abrir o link. Salve as alterações para a prévia acompanhar.
@@ -269,9 +323,12 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
 const AJUDA: Record<Seccao, string> = {
   dados: "O que muda aqui aparece no convite. Nada vai para o ar antes de você publicar.",
   fotos: "Três fotos: uma no topo, uma no meio e uma no fim do convite. Todas são opcionais.",
-  presentes: "Cada presente tem seu valor. O convidado escolhe, paga por Pix ou cartão e deixa um recado.",
+  presentes:
+    "Cada presente tem seu valor. O convidado escolhe, paga por Pix ou cartão e deixa um recado.",
   recebimento:
     "Sua chave Pix recebe direto, sem taxa. Cartão é opcional: pelo seu link de pagamento ou pela sua conta Mercado Pago.",
+  aparencia:
+    "Escolha o papel da festa. A prévia ao lado troca na hora e o convite publicado acompanha.",
   previa: "O convite inteiro, com o tema do evento, exatamente como o convidado recebe.",
   convidados: "Quem confirmou presença e quantas pessoas vêm.",
   recebidos: "Quem presenteou, com qual valor e qual recado. Você confere no extrato e confirma.",
