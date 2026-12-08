@@ -11,6 +11,7 @@
  *
  * Não escreve nada no banco: só lê e imprime.
  */
+import { contaMpConectada } from "@/lib/contaMercadoPago";
 import { conectar, desconectar } from "@/lib/db";
 import { recebimentoPendente } from "@/lib/recebimento";
 import { situacaoDoEvento } from "@/lib/publicacao";
@@ -22,7 +23,18 @@ async function main() {
   await conectar();
 
   const eventos = await Evento.find({}).sort({ createdAt: -1 }).lean();
-  const semRecebimento = eventos.filter((e) => recebimentoPendente(e as Record<string, any>));
+
+  // A festa no modo "mercadopago" depende da conta do anfitrião, que não está
+  // no documento do evento: resolve uma vez por anfitrião.
+  const conectadas = new Map<string, boolean>();
+  const pendencias = await Promise.all(
+    eventos.map(async (e) => {
+      const dono = String(e.anfitriaoId ?? "");
+      if (dono && !conectadas.has(dono)) conectadas.set(dono, await contaMpConectada(dono));
+      return recebimentoPendente(e as Record<string, any>, conectadas.get(dono) ?? false);
+    })
+  );
+  const semRecebimento = eventos.filter((_, i) => pendencias[i]);
 
   if (!semRecebimento.length) {
     console.log("✔ Todas as festas têm Pix ou cartão configurado.");

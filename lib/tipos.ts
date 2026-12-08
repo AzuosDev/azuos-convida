@@ -2,7 +2,7 @@
 // Os temas nunca falam com o Mongoose: recebem objetos simples já formatados.
 import type { ModoCartao } from "./cartao";
 import type { StatusPublicacao } from "@/models/Evento";
-import type { MetodoPagamento } from "@/models/Pagamento";
+import type { MetodoPagamento, OrigemPagamento, StatusPagamento } from "@/models/Pagamento";
 import type { TipoChavePix } from "./chavePix";
 import type { TipoEvento } from "./tiposEvento";
 
@@ -67,6 +67,8 @@ export type RecebimentoView = {
   nomeRecebedor: string;
   cartao: {
     ativo: boolean;
+    /** Por onde o cartão passa: link do anfitrião ou Mercado Pago dele */
+    modo: ModoCartao;
     /** O link é de valor aberto: o convidado digita o valor lá */
     valorAberto: boolean;
     repassarTaxa: boolean;
@@ -98,6 +100,21 @@ export type PagamentoView = {
   txid: string;
   convidadoNome: string;
   recado: string;
+  /** Situação de verdade, lida do registro (o webhook do MP a atualiza) */
+  status: StatusPagamento;
+  origem: OrigemPagamento;
+};
+
+/** Conexão com o Mercado Pago, do jeito que o painel mostra.
+ *  Nenhum token passa por aqui — ver lib/contaMercadoPago.ts. */
+export type ConexaoMpView = {
+  conectado: boolean;
+  /** Id da conta no Mercado Pago, só para o anfitrião se reconhecer */
+  mpUserId: string;
+  /** "22/10/2026", vazio quando nunca conectou */
+  conectadoEm: string;
+  /** false = conta de teste (sandbox) */
+  producao: boolean;
 };
 
 // ---------------------------------------------------------------------------

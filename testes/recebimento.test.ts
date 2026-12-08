@@ -57,10 +57,28 @@ test("link de cartão precisa ser https e some quando o modo é outro", () => {
   assert.ok(!cartaoAtivo(semCartao.cartao));
 });
 
-test("Mercado Pago ainda não recebe: fica inativo até a Fase 3", () => {
+test("Mercado Pago só recebe com a conta do anfitrião conectada", () => {
   const config = normalizarRecebimento({ cartao: { modo: "mercadopago" } });
   assert.equal(config.cartao.modo, "mercadopago");
+  // O modo escolhido não basta: sem conta conectada não há para onde cobrar.
   assert.ok(!cartaoAtivo(config.cartao));
+  assert.equal(
+    recebimentoPendente(config),
+    "conectar sua conta Mercado Pago (ou cadastrar uma chave Pix)"
+  );
+
+  // `contaConectada` é preenchido por quem tem banco à mão (lib/pagamentos.ts).
+  assert.ok(cartaoAtivo({ ...config.cartao, contaConectada: true }));
+  assert.equal(recebimentoPendente(config, true), "");
+});
+
+test("no Mercado Pago não há repasse de taxa (a mesma tela aceita Pix)", () => {
+  const { cartao } = normalizarRecebimento({
+    cartao: { modo: "mercadopago", repassarTaxa: true, taxaPercentual: 5 },
+  });
+  assert.ok(!cartao.repassarTaxa);
+  assert.equal(cartao.taxaPercentual, 0);
+  assert.equal(valorNoCartao(100, cartao), 100);
 });
 
 test("repassar taxa sem informar a taxa é recusado", () => {

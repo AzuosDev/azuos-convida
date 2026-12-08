@@ -5,7 +5,10 @@
 // O convidado passa por três telas dentro do mesmo modal:
 //   1. dados   — nome, recado e (no valor livre) quanto quer dar
 //   2. método  — Pix e/ou cartão, só o que o anfitrião ativou
-//   3. pagar   — QR + copia e cola do Pix, ou o link de cartão do anfitrião
+//   3. pagar   — QR + copia e cola do Pix, ou a tela do provedor do cartão
+//
+// O "cartão" é o link de pagamento do anfitrião ou o Checkout Pro da conta
+// Mercado Pago dele (que aceita cartão e Pix e confirma o presente sozinho).
 //
 // Nenhum valor é decidido aqui: ao escolher o método, /api/presentear resolve
 // o preço no banco, registra o presente e devolve o Pix já montado.
@@ -32,6 +35,7 @@ type Resposta = {
   presenteNome: string;
   pix?: string;
   nomeRecebedor?: string;
+  modoCartao?: "nenhum" | "link" | "mercadopago";
   cartao?: { url: string; valorAberto: boolean };
 };
 
@@ -58,6 +62,9 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
 
   const { pixAtivo, cartao } = evento.recebimento;
   const semRecebimento = !pixAtivo && !cartao.ativo;
+  // No Mercado Pago a mesma tela aceita cartão e Pix, e o presente é
+  // confirmado na hora — vale dizer isso ao convidado.
+  const peloMercadoPago = cartao.ativo && cartao.modo === "mercadopago";
 
   const ehLivre = escolhido?.id === LIVRE;
   const valorDigitado = Number(valorLivre.replace(",", ".")) || 0;
@@ -157,11 +164,11 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
           <br />
           {semRecebimento
             ? "Em breve você poderá presentear por aqui."
-            : pixAtivo && cartao.ativo
-              ? "Pagamento por Pix ou cartão."
-              : pixAtivo
-                ? "Pagamento por Pix."
-                : "Pagamento por cartão."}
+            : pixAtivo || peloMercadoPago
+              ? cartao.ativo
+                ? "Pagamento por Pix ou cartão."
+                : "Pagamento por Pix."
+              : "Pagamento por cartão."}
         </p>
       </div>
 
@@ -276,12 +283,13 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
             ) : pedido?.metodo === "cartao" ? (
               /* --------------------------- cartão aberto -------------------------- */
               <>
-                <h3>Pagamento no cartão</h3>
+                <h3>{pedido.modoCartao === "mercadopago" ? "Pagamento" : "Pagamento no cartão"}</h3>
                 <p className={s.textoModal}>
-                  A página de pagamento abriu em outra aba.
-                  {pedido.cartao?.valorAberto
-                    ? " Digite o valor abaixo na tela do pagamento."
-                    : ""}
+                  {pedido.modoCartao === "mercadopago"
+                    ? "A tela do Mercado Pago abriu em outra aba. Pague por cartão ou Pix por lá — o valor já vai preenchido e o presente é confirmado automaticamente."
+                    : pedido.cartao?.valorAberto
+                      ? "A página de pagamento abriu em outra aba. Digite o valor abaixo na tela do pagamento."
+                      : "A página de pagamento abriu em outra aba."}
                 </p>
 
                 <div className={s.valorModal}>{brl(pedido.valor)}</div>
@@ -312,7 +320,7 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
                   className={`${s.botao} ${s.cheio} ${s.botaoFim}`}
                   href={`/${evento.slug}/obrigado?p=${pedido.id}`}
                 >
-                  <span>Já paguei</span>
+                  <span>{pedido.modoCartao === "mercadopago" ? "Ver meu presente" : "Já paguei"}</span>
                 </a>
 
                 {zap && (
@@ -385,9 +393,13 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
                     <span>
                       {carregando === "cartao"
                         ? "Abrindo..."
-                        : cartao.repassarTaxa && cartao.taxaPercentual && valorBase > 0
-                          ? `Pagar com cartão — ${brl(valorNoCartao)}`
-                          : "Pagar com cartão"}
+                        : peloMercadoPago
+                          ? pixAtivo
+                            ? "Pagar com cartão"
+                            : "Pagar com cartão ou Pix"
+                          : cartao.repassarTaxa && cartao.taxaPercentual && valorBase > 0
+                            ? `Pagar com cartão — ${brl(valorNoCartao)}`
+                            : "Pagar com cartão"}
                     </span>
                   </button>
                 )}
@@ -395,6 +407,13 @@ export default function ListaPresentes({ evento, presentes }: PropsListaPresente
                 {cartao.ativo && cartao.repassarTaxa && cartao.taxaPercentual > 0 && (
                   <p className={s.notaTaxa}>
                     No cartão há {cartao.taxaPercentual}% de acréscimo da operadora. No Pix, não.
+                  </p>
+                )}
+
+                {peloMercadoPago && (
+                  <p className={s.notaTaxa}>
+                    O pagamento acontece no ambiente do Mercado Pago e cai direto na conta de{" "}
+                    {evento.nomesAnfitrioes}.
                   </p>
                 )}
 

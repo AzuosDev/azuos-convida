@@ -1,7 +1,9 @@
-// O anfitrião conferiu o extrato: confirma ou cancela um presente informado.
+// O anfitrião conferiu o extrato: confirma ou cancela um presente.
 //
-// Nesta fase a Azuos não vê o dinheiro entrar (o Pix é direto na conta do
-// anfitrião), então é ele quem diz o que caiu — conferindo valor, nome e txid.
+// No Pix direto e no link de cartão a Azuos não vê o dinheiro entrar, então é
+// o anfitrião quem diz o que caiu — conferindo valor, nome e txid. No modo
+// Mercado Pago quem confirma é o webhook, mas estas ações continuam valendo:
+// é a saída quando a notificação não chega ou quando o convidado desistiu.
 // Cancelar devolve a cota do presente na hora.
 import { isValidObjectId } from "mongoose";
 import { NextResponse } from "next/server";
@@ -36,8 +38,9 @@ export async function PATCH(req: Request, { params }: Contexto) {
       pagamento.canceladoEm = new Date();
       pagamento.confirmadoEm = null;
     } else if (acao === "reabrir") {
-      // Confirmou ou cancelou por engano: volta para "informado".
-      pagamento.status = "informado";
+      // Confirmou ou cancelou por engano. A cobrança do Mercado Pago volta
+      // para "pendente", que é o estado em que o webhook ainda decide.
+      pagamento.status = pagamento.origem === "mercadopago" ? "pendente" : "informado";
       pagamento.confirmadoEm = null;
       pagamento.canceladoEm = null;
     } else {

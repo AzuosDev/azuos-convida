@@ -114,21 +114,26 @@ export function normalizarEvento(corpo: Record<string, unknown>, tipo: TipoEvent
   };
 }
 
-/** O que ainda falta para o evento poder ser publicado. */
-export function pendenciasParaPublicar(evento: {
-  anfitrioes?: unknown;
-  data?: unknown;
-  slug?: unknown;
-  pix?: unknown;
-  cartao?: unknown;
-}) {
+/** O que ainda falta para o evento poder ser publicado.
+ *  `contaMpConectada` vem de `contaMpDoEvento()` (lib/evento.ts): no modo
+ *  "mercadopago" o convite só recebe se a conta do anfitrião estiver ligada. */
+export function pendenciasParaPublicar(
+  evento: {
+    anfitrioes?: unknown;
+    data?: unknown;
+    slug?: unknown;
+    pix?: unknown;
+    cartao?: unknown;
+  },
+  contaMpConectada = false
+) {
   const faltando: string[] = [];
   if (!Array.isArray(evento.anfitrioes) || !evento.anfitrioes.length)
     faltando.push("os nomes de quem convida");
   if (!evento.data) faltando.push("a data do evento");
   if (!evento.slug) faltando.push("o endereço do convite");
   // Sem Pix nem cartão o convite entraria no ar sem jeito de receber presente.
-  const recebimento = recebimentoPendente(evento as Record<string, any>);
+  const recebimento = recebimentoPendente(evento as Record<string, any>, contaMpConectada);
   if (recebimento) faltando.push(recebimento);
   return faltando;
 }

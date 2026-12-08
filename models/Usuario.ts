@@ -7,6 +7,35 @@ export type Plano = (typeof PLANOS)[number];
 export const PAPEIS = ["anfitriao", "admin"] as const;
 export type Papel = (typeof PAPEIS)[number];
 
+/**
+ * Conta Mercado Pago do anfitrião (OAuth), usada pelo modo "mercadopago" do
+ * cartão: a cobrança é criada com o token DELE, então o dinheiro do presente
+ * cai na conta dele e a Azuos só retém a comissão do plano (marketplace_fee).
+ *
+ * Os dois tokens são guardados criptografados (AES-256-GCM, ENCRYPTION_KEY —
+ * ver lib/cripto.ts). Quem lê e renova é lib/contaMercadoPago.ts; nada no
+ * painel nem nas telas recebe esses valores.
+ */
+const MercadoPagoSchema = new Schema(
+  {
+    /** Id da conta no Mercado Pago (user_id do OAuth) */
+    mpUserId: { type: String, trim: true, default: "" },
+    /** access_token criptografado */
+    accessToken: { type: String, default: "" },
+    /** refresh_token criptografado */
+    refreshToken: { type: String, default: "" },
+    /** Quando o access_token vence (a renovação é automática) */
+    expiraEm: { type: Date, default: null },
+    /** public_key da conta — não é segredo, fica em claro */
+    publicKey: { type: String, trim: true, default: "" },
+    escopo: { type: String, trim: true, default: "" },
+    /** false = credenciais de teste (sandbox do Mercado Pago) */
+    producao: { type: Boolean, default: true },
+    conectadoEm: { type: Date, default: null },
+  },
+  { _id: false }
+);
+
 const UsuarioSchema = new Schema(
   {
     nome: { type: String, trim: true, default: "" },
@@ -27,6 +56,9 @@ const UsuarioSchema = new Schema(
     /** Conta bloqueada pelo admin: não entra na plataforma. */
     bloqueado: { type: Boolean, default: false, index: true },
     motivoBloqueio: { type: String, trim: true, default: "" },
+
+    /** Conta Mercado Pago conectada por OAuth (ver MercadoPagoSchema acima) */
+    mercadoPago: { type: MercadoPagoSchema, default: () => ({}) },
   },
   { timestamps: true, collection: "usuarios" }
 );

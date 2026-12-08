@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { provedorCobranca } from "@/lib/cobranca";
 import { conectar } from "@/lib/db";
 import { ErroHttp } from "@/lib/erro";
+import { contaMpDoEvento } from "@/lib/evento";
 import { executar, exigirEvento } from "@/lib/painel";
 import { urlDoSite } from "@/lib/site";
 import { listarNomes } from "@/lib/formato";
@@ -32,7 +33,7 @@ export async function POST(req: Request, { params }: Contexto) {
 
     if (acao !== "solicitar") throw new ErroHttp(400, "Ação inválida.");
 
-    const faltando = pendenciasParaPublicar(evento);
+    const faltando = pendenciasParaPublicar(evento, await contaMpDoEvento(evento));
     if (faltando.length)
       throw new ErroHttp(400, `Antes de publicar, preencha: ${faltando.join(", ")}.`);
 

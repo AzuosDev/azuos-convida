@@ -13,6 +13,7 @@ import Icone from "@/components/plataforma/Icone";
 import { pixDoPedido } from "@/lib/cobranca";
 import { lerConfigGeral } from "@/lib/configGeral";
 import { conectar } from "@/lib/db";
+import { contaMpDoEvento } from "@/lib/evento";
 import { listarNomes } from "@/lib/formato";
 import { usuarioDaSessao } from "@/lib/painel";
 import {
@@ -41,9 +42,12 @@ export default async function PaginaPublicar({ params }: Props) {
   const doc = await Evento.findOne({ _id: params.id, anfitriaoId: usuario.id }).lean();
   if (!doc) notFound();
 
-  const [config, conta] = await Promise.all([
+  const [config, conta, contaMp] = await Promise.all([
     lerConfigGeral(),
     Usuario.findById(usuario.id).select("telefone").lean(),
+    // Modo "mercadopago" sem conta conectada é pendência: o convite iria ao ar
+    // com um botão de pagar que não abre nada.
+    contaMpDoEvento(doc as Record<string, any>),
   ]);
 
   const tipo = ehTipoEvento(doc.tipo) ? doc.tipo : "festa";
@@ -104,7 +108,7 @@ export default async function PaginaPublicar({ params }: Props) {
           telefone={String(conta?.telefone ?? "")}
           whatsappAzuos={config.whatsappAzuos}
           prazoHoras={config.prazoPublicacaoHoras}
-          pendencias={pendenciasParaPublicar(doc as Record<string, any>)}
+          pendencias={pendenciasParaPublicar(doc as Record<string, any>, contaMp)}
           validade={textoValidade(doc.expiraEm)}
           diasAposEvento={config.diasAposEvento}
         />

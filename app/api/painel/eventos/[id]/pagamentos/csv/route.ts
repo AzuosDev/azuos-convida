@@ -2,8 +2,8 @@
 // planilha ou escrever os agradecimentos. Só o dono do evento.
 import { exigirEvento, executar } from "@/lib/painel";
 import Pagamento from "@/models/Pagamento";
-import { ROTULO_METODO, ROTULO_STATUS_PAGAMENTO } from "@/lib/recebidos";
-import type { MetodoPagamento, StatusPagamento } from "@/models/Pagamento";
+import { ROTULO_METODO, ROTULO_ORIGEM, ROTULO_STATUS_PAGAMENTO } from "@/lib/recebidos";
+import type { MetodoPagamento, OrigemPagamento, StatusPagamento } from "@/models/Pagamento";
 
 // Depende da sessão: nunca é gerada no build.
 export const dynamic = "force-dynamic";
@@ -36,8 +36,12 @@ export async function GET(_req: Request, { params }: Contexto) {
       "convidado",
       "presente",
       "valor",
+      "valor_liquido",
+      "taxa_plataforma",
       "metodo",
       "status",
+      "origem",
+      "id_mercadopago",
       "recado",
       "registrado_em",
       "confirmado_em",
@@ -50,8 +54,12 @@ export async function GET(_req: Request, { params }: Contexto) {
         p.convidadoNome,
         p.presenteNome || "Presente com valor livre",
         Number(p.valor ?? 0).toFixed(2).replace(".", ","),
+        Number(p.valorLiquido ?? 0).toFixed(2).replace(".", ","),
+        Number(p.taxaPlataforma ?? 0).toFixed(2).replace(".", ","),
         ROTULO_METODO[p.metodo as MetodoPagamento] ?? p.metodo,
         ROTULO_STATUS_PAGAMENTO[p.status as StatusPagamento] ?? p.status,
+        ROTULO_ORIGEM[(p.origem ?? "direto") as OrigemPagamento] ?? p.origem,
+        p.mpPaymentId ?? "",
         p.recado,
         iso(p.createdAt),
         iso(p.confirmadoEm),

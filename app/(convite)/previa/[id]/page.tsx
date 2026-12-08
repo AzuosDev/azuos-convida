@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { adminDaSessao } from "@/lib/admin";
 import { conectar } from "@/lib/db";
-import { montarEventoView } from "@/lib/evento";
+import { contaMpDoEvento, montarEventoView } from "@/lib/evento";
 import { usuarioDaSessao } from "@/lib/painel";
 import Evento from "@/models/Evento";
 import { obterTema } from "@/temas";
@@ -32,7 +32,8 @@ export default async function PaginaPrevia({ params }: Props) {
   const doc = await Evento.findOne(filtro).lean();
   if (!doc) notFound();
 
-  const evento = montarEventoView(doc as Record<string, any>);
+  const registro = doc as Record<string, any>;
+  const evento = montarEventoView(registro, await contaMpDoEvento(registro));
   const { Convite, paleta } = obterTema(evento.tema);
 
   return (

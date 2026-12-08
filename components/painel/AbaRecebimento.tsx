@@ -1,10 +1,13 @@
 "use client";
 // Seção "Recebimento": onde o dinheiro do presente cai.
 //
-// O Azuos Convida não fica no meio do caminho: o Pix vai direto para a chave
-// do anfitrião, sem taxa, e o cartão é um link de pagamento dele. Por isso a
-// chave é validada no servidor (ver lib/chavePix.ts) — chave errada não dá
-// erro em lugar nenhum, o convidado só paga para outra pessoa.
+// O Azuos Convida não fica no meio do caminho. O Pix vai direto para a chave
+// do anfitrião, sem taxa, e o cartão tem três modos (ver lib/cartao.ts):
+// nenhum, o link de pagamento dele, ou a conta Mercado Pago dele conectada por
+// OAuth — aí o presente é confirmado sozinho pelo webhook.
+//
+// A chave Pix é validada no servidor (ver lib/chavePix.ts): chave errada não
+// dá erro em lugar nenhum, o convidado só paga para outra pessoa.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Icone from "@/components/plataforma/Icone";
@@ -15,22 +18,32 @@ import {
   TIPOS_CHAVE_PIX,
   type TipoChavePix,
 } from "@/lib/chavePix";
-import type { FormularioRecebimento } from "@/lib/tipos";
+import type { ConexaoMpView, FormularioRecebimento } from "@/lib/tipos";
 import type { ModoCartao } from "@/lib/cartao";
 import s from "./painel.module.css";
 
 const MODOS: { modo: ModoCartao; rotulo: string }[] = [
   { modo: "nenhum", rotulo: "Não aceitar cartão (só Pix)" },
   { modo: "link", rotulo: "Meu link de pagamento" },
-  { modo: "mercadopago", rotulo: "Mercado Pago pela Azuos (em breve)" },
+  { modo: "mercadopago", rotulo: "Minha conta Mercado Pago (cartão e Pix)" },
 ];
+
+/** Volta do OAuth, lida de `?mp=` pela página da festa. */
+const AVISOS: Record<string, string> = {
+  recusado: "A autorização no Mercado Pago foi cancelada. Você pode tentar de novo.",
+  erro: "Não deu para conectar ao Mercado Pago. Tente de novo em alguns instantes.",
+  indisponivel: "O Mercado Pago não está configurado nesta instalação da Azuos.",
+};
 
 export default function AbaRecebimento({
   eventoId,
   recebimento: iniciais,
+  mp,
 }: {
   eventoId: string;
   recebimento: FormularioRecebimento;
+  /** Conta Mercado Pago do anfitrião e o que veio do OAuth */
+  mp: { disponivel: boolean; conexao: ConexaoMpView; aviso: string };
 }) {
   const router = useRouter();
   const [valor, setValor] = useState(iniciais);
@@ -49,7 +62,39 @@ export default function AbaRecebimento({
   };
 
   const pixPronto = Boolean(valor.pix.chave && valor.pix.nomeRecebedor && valor.pix.cidade);
-  const cartaoPronto = valor.cartao.modo === "link" && /^https:\/\//i.test(valor.cartao.link);
+  const cartaoPronto =
+    (valor.cartao.modo === "link" && /^https:\/\//i.test(valor.cartao.link)) ||
+    (valor.cartao.modo === "mercadopago" && mp.conexao.conectado);
+
+  /** Salva o que está na tela e sai para a autorização do Mercado Pago.
+   *  Salvar antes é o que garante que, na volta, o evento já está no modo
+   *  "mercadopago" — e que nada do que o anfitrião digitou se perdeu. */
+  async function conectarMp() {
+    setOcupado(true);
+    setErro("");
+    try {
+      await pedirJson(`/api/painel/eventos/${eventoId}`, "PATCH", { recebimento: valor });
+      window.location.href = `/api/mp/conectar?evento=${eventoId}`;
+    } catch (e) {
+      setErro(mensagemErro(e));
+      setOcupado(false);
+    }
+  }
+
+  async function desconectarMp() {
+    if (!confirm("Desconectar a conta Mercado Pago? Os convites que usam cartão por ela param de aceitar cartão."))
+      return;
+    setOcupado(true);
+    setErro("");
+    try {
+      await pedirJson("/api/mp/desconectar");
+      router.refresh();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
 
   async function salvar() {
     setOcupado(true);
@@ -74,6 +119,12 @@ export default function AbaRecebimento({
         </p>
       )}
       {salvo && <p className={s.sucesso}>Recebimento salvo.</p>}
+      {mp.aviso === "conectado" && (
+        <p className={s.sucesso}>
+          <Icone nome="check" /> Conta Mercado Pago conectada.
+        </p>
+      )}
+      {AVISOS[mp.aviso] && <p className={s.aviso}>{AVISOS[mp.aviso]}</p>}
 
       {!pixPronto && !cartaoPronto && (
         <p className={s.aviso}>
@@ -189,13 +240,74 @@ export default function AbaRecebimento({
         )}
 
         {valor.cartao.modo === "mercadopago" && (
-          <p className={s.aviso}>
-            Receber no cartão pela Azuos (sua conta Mercado Pago conectada) é a próxima etapa do
-            produto. Enquanto isso, use o seu próprio link de pagamento ou deixe só o Pix.
-          </p>
+          <div className={s.cartao}>
+            {!mp.disponivel ? (
+              <p className={s.aviso}>
+                O Mercado Pago não está configurado nesta instalação da Azuos. Use o seu próprio
+                link de pagamento ou deixe só o Pix.
+              </p>
+            ) : mp.conexao.conectado ? (
+              <>
+                <p className={s.sucesso}>
+                  <Icone nome="check" /> Mercado Pago conectado
+                  {mp.conexao.mpUserId ? ` (conta ${mp.conexao.mpUserId})` : ""}
+                  {mp.conexao.conectadoEm ? ` desde ${mp.conexao.conectadoEm}` : ""}.
+                </p>
+
+                {!mp.conexao.producao && (
+                  <p className={s.aviso}>
+                    Esta é uma conta de teste do Mercado Pago. Serve para conferir o fluxo, mas
+                    não recebe dinheiro de verdade.
+                  </p>
+                )}
+
+                <p className={s.ajuda}>
+                  O convidado paga numa tela do Mercado Pago, com cartão ou Pix, e o dinheiro cai
+                  na sua conta. O presente é confirmado sozinho quando o pagamento é aprovado —
+                  você não precisa conferir extrato. Para receber por Pix ali,{" "}
+                  <b>cadastre uma chave Pix na sua conta Mercado Pago</b>; sem ela, o checkout
+                  oferece só cartão.
+                </p>
+
+                <div className={s.acoes}>
+                  <button
+                    type="button"
+                    className={`${s.botao} ${s.fantasma} ${s.pequeno} ${s.perigo}`}
+                    disabled={ocupado}
+                    onClick={desconectarMp}
+                  >
+                    Desconectar do Mercado Pago
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className={s.ajuda}>
+                  Conecte a sua conta Mercado Pago para o convite aceitar cartão e Pix numa tela
+                  só, com o presente confirmado automaticamente. O dinheiro cai direto na sua
+                  conta — a Azuos não guarda o seu dinheiro e não pede a sua senha.
+                </p>
+                <div className={s.acoes}>
+                  <button
+                    type="button"
+                    className={`${s.botao} ${s.pequeno}`}
+                    disabled={ocupado}
+                    onClick={conectarMp}
+                  >
+                    <Icone nome="cartao" />
+                    {ocupado ? "Abrindo..." : "Conectar Mercado Pago"}
+                  </button>
+                </div>
+                <p className={s.ajuda}>
+                  O recebimento é salvo antes de abrir o Mercado Pago. Você autoriza na conta
+                  dele e volta para esta tela.
+                </p>
+              </>
+            )}
+          </div>
         )}
 
-        {valor.cartao.modo !== "nenhum" && (
+        {valor.cartao.modo === "link" && (
           <>
             <label className={s.marcavel}>
               <input

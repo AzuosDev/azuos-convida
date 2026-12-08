@@ -2,26 +2,32 @@
 //
 // Esta rota é o único lugar que resolve VALOR e COTA — o navegador manda só o
 // que o convidado escolheu (presente, nome, recado, método). O registro nasce
-// aqui, com status "informado", porque o txid do Pix é o id curto dele: é esse
-// código que o anfitrião procura no extrato ao conferir.
+// aqui porque o txid do Pix é o id curto dele: é esse código que o anfitrião
+// procura no extrato ao conferir.
 //
-// Não há gateway nesta fase: o dinheiro vai direto para o Pix do anfitrião ou
-// para o link de cartão dele. A Azuos não sabe se entrou — quem confirma é o
-// anfitrião, na aba Recebidos.
+// O dinheiro nunca passa pela Azuos. São dois caminhos (ver lib/cartao.ts):
+//   Pix direto / link do anfitrião — nasce "informado": o convidado declara e
+//     o anfitrião confirma na aba Recebidos, conferindo o extrato.
+//   Mercado Pago do anfitrião      — nasce "pendente": a cobrança é criada na
+//     conta dele e o webhook confirma sozinho.
 import { isValidObjectId } from "mongoose";
 import { NextResponse } from "next/server";
-import { provedorDoEvento } from "@/lib/cartao";
+import { provedorDoEvento } from "@/lib/provedorCartao";
 import { conectar } from "@/lib/db";
 import { ErroHttp } from "@/lib/erro";
 import { buscarEventoPublicado } from "@/lib/evento";
 import { limitarPorIp } from "@/lib/limiteTaxa";
 import {
+  anotarPreferencia,
+  cancelarPagamento,
+  comissaoDoPresente,
+  configRecebimentoDoEvento,
   cotasDoPresente,
   pixDoPresente,
   registrarPagamento,
   valorFinal,
 } from "@/lib/pagamentos";
-import { configRecebimento, LIVRE, pixAtivo, VALOR_MAXIMO } from "@/lib/recebimento";
+import { LIVRE, pixAtivo, VALOR_MAXIMO } from "@/lib/recebimento";
 import { urlDoSite } from "@/lib/site";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
@@ -53,10 +59,13 @@ export async function POST(req: Request) {
     if (!evento) throw new ErroHttp(404, "Convite não encontrado.");
 
     // A configuração de recebimento não vai para o navegador: a chave Pix só
-    // existe dentro do BR Code montado aqui.
+    // existe dentro do BR Code montado aqui. O `anfitriaoId` entra porque, no
+    // modo Mercado Pago, é a conta dele que recebe e paga a cobrança.
     await conectar();
-    const docEvento = await Evento.findById(evento.id).select("pix cartao").lean();
-    const config = configRecebimento((docEvento ?? {}) as Record<string, any>);
+    const docEvento = ((await Evento.findById(evento.id)
+      .select("pix cartao anfitriaoId tipo planoContratado")
+      .lean()) ?? {}) as Record<string, any>;
+    const config = await configRecebimentoDoEvento(docEvento);
 
     if (metodo === "pix" && !pixAtivo(config))
       throw new ErroHttp(400, "Este convite não está recebendo por Pix.");
@@ -103,7 +112,17 @@ export async function POST(req: Request) {
 
     const valor = valorFinal(valorBase, evento.acrescimoPercentual, metodo, config.cartao);
 
-    const pagamento = await registrarPagamento({
+    // No Checkout Pro a cobrança é de verdade: o presente nasce "pendente" e
+    // só o webhook o confirma. A comissão da Azuos (hoje 0%) sai do plano.
+    const peloMercadoPago = metodo === "cartao" && config.cartao.modo === "mercadopago";
+    const taxaPlataforma = peloMercadoPago
+      ? await comissaoDoPresente(
+          { tipo: evento.tipo, planoContratado: docEvento.planoContratado },
+          valor
+        )
+      : 0;
+
+    const { id, txid } = await registrarPagamento({
       eventoId: evento.id,
       presenteId: idPresente,
       presenteNome,
@@ -111,9 +130,10 @@ export async function POST(req: Request) {
       recado,
       valor,
       metodo,
+      origem: peloMercadoPago ? "mercadopago" : "direto",
+      status: peloMercadoPago ? "pendente" : "informado",
+      taxaPlataforma,
     });
-
-    const { id, txid } = pagamento;
 
     if (metodo === "pix") {
       return NextResponse.json({
@@ -127,14 +147,26 @@ export async function POST(req: Request) {
       });
     }
 
-    const destino = await provedor!.urlDePagamento(config.cartao, {
-      pagamentoId: id,
-      txid,
-      valor,
-      presenteNome,
-      convidadoNome,
-      urlRetorno: `${urlDoSite()}/${evento.slug}/obrigado?p=${id}`,
-    });
+    let destino;
+    try {
+      destino = await provedor!.urlDePagamento(config.cartao, {
+        pagamentoId: id,
+        txid,
+        valor,
+        presenteNome,
+        convidadoNome,
+        urlRetorno: `${urlDoSite()}/${evento.slug}/obrigado?p=${id}`,
+        anfitriaoId: String(docEvento.anfitriaoId ?? ""),
+        taxaPlataforma,
+      });
+    } catch (erro) {
+      // A cobrança não abriu: o registro não pode ficar segurando a cota.
+      await cancelarPagamento(id);
+      throw erro;
+    }
+
+    // Guarda a cobrança criada, para o suporte ligar o presente ao checkout.
+    await anotarPreferencia(id, destino.referencia);
 
     return NextResponse.json({
       id,
@@ -142,7 +174,8 @@ export async function POST(req: Request) {
       valor,
       metodo,
       presenteNome,
-      cartao: destino,
+      modoCartao: config.cartao.modo,
+      cartao: { url: destino.url, valorAberto: destino.valorAberto },
     });
   } catch (erro) {
     return responder(erro);

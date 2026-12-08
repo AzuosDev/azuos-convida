@@ -50,6 +50,9 @@ export function configRecebimento(doc: Record<string, any>): ConfigRecebimento {
       link: String(cartao.link ?? "").trim(),
       repassarTaxa: Boolean(cartao.repassarTaxa),
       taxaPercentual: Number(cartao.taxaPercentual ?? 0),
+      // Não é campo do evento: quem sabe é a conta do anfitrião. Ver
+      // `configRecebimentoDoEvento` em lib/pagamentos.ts.
+      contaConectada: Boolean(cartao.contaConectada),
     },
   };
 }
@@ -91,19 +94,43 @@ export function normalizarRecebimento(corpo: unknown): ConfigRecebimento {
   }
 
   const taxa = Math.min(30, Math.max(0, Math.round(Number(cartaoBruto.taxaPercentual) || 0)));
-  const repassarTaxa = Boolean(cartaoBruto.repassarTaxa);
-  if (repassarTaxa && taxa <= 0)
+  // Repassar a taxa só vale no link do anfitrião: ali o convidado escolheu
+  // cartão e nada mais. No Checkout Pro a mesma tela aceita cartão e Pix, e
+  // seria errado cobrar acréscimo de operadora de quem vai pagar por Pix.
+  const repassarTaxa = modo === "link" && Boolean(cartaoBruto.repassarTaxa);
+  if (modo === "link" && Boolean(cartaoBruto.repassarTaxa) && taxa <= 0)
     throw new ErroHttp(400, "Informe a taxa do cartão (%) para repassar ao convidado.");
 
   return {
     pix: { chave, tipoChave, nomeRecebedor, cidade },
-    cartao: { modo, link: modo === "link" ? link : "", repassarTaxa, taxaPercentual: taxa },
+    cartao: {
+      modo,
+      link: modo === "link" ? link : "",
+      repassarTaxa,
+      taxaPercentual: repassarTaxa ? taxa : 0,
+      contaConectada: false,
+    },
   };
 }
 
-/** O que falta para o evento conseguir receber presentes. */
-export function recebimentoPendente(doc: Record<string, any>) {
+/**
+ * O que falta para o evento conseguir receber presentes — texto pronto para a
+ * lista de pendências da publicação.
+ *
+ * `contaConectada` diz se a conta Mercado Pago do anfitrião está ligada; quem
+ * chama resolve isso antes (ver `contaMpDoEvento` em lib/evento.ts), porque
+ * este módulo não toca o banco.
+ */
+export function recebimentoPendente(doc: Record<string, any>, contaConectada = false) {
   const config = configRecebimento(doc);
+  if (contaConectada) config.cartao.contaConectada = true;
+
   if (pixAtivo(config) || cartaoAtivo(config.cartao)) return "";
+
+  // Modo Mercado Pago escolhido mas conta desligada: o convite iria ao ar com
+  // um botão de pagar que não abre nada.
+  if (config.cartao.modo === "mercadopago")
+    return "conectar sua conta Mercado Pago (ou cadastrar uma chave Pix)";
+
   return "uma forma de receber os presentes (Pix ou cartão)";
 }

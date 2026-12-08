@@ -1,13 +1,24 @@
 // Cartão de crédito, atrás de uma interface.
 //
-// Nesta fase o Azuos Convida não é gateway de ninguém: o Pix vai direto para a
-// chave do anfitrião e o cartão, quando existe, é um LINK de pagamento que o
-// próprio anfitrião criou (Mercado Pago, InfinitePay, PagBank...). A Azuos só
-// manda o convidado para lá e registra a intenção.
+// O Azuos Convida não é gateway de ninguém: o dinheiro do presente nunca passa
+// pela conta da Azuos. O anfitrião escolhe no painel por onde recebe:
 //
-// Na Fase 3 entra o provedor "mercadopago": OAuth por anfitrião + Checkout Pro,
-// que devolve uma URL gerada na hora em vez de um link fixo. Quem chama não
-// muda — continua pedindo `urlDePagamento()` ao provedor do evento.
+//   nenhum      — só Pix, na chave dele (ver lib/recebimento.ts)
+//   link        — um LINK de pagamento que ele mesmo criou (Mercado Pago,
+//                 InfinitePay, PagBank...). A Azuos manda o convidado para lá
+//                 e registra a intenção; quem confirma é o anfitrião.
+//   mercadopago — Checkout Pro na conta Mercado Pago DELE, conectada por OAuth.
+//                 A URL é gerada na hora, aceita Pix e cartão, e o webhook
+//                 confirma o presente sozinho. A Azuos só pode reter a
+//                 comissão do plano (marketplace_fee), que hoje é zero.
+//
+// Quem chama não muda entre os modos: pede `urlDePagamento()` ao provedor do
+// evento (`provedorDoEvento`, em lib/provedorCartao.ts) e manda o convidado
+// para o endereço devolvido.
+//
+// Este arquivo é o CONTRATO, e é lido também pelas telas do painel: nada de
+// banco nem de rede aqui dentro, senão o mongoose vai para o navegador. O
+// provedor que precisa dos dois mora em lib/provedorCartao.ts.
 import { ErroHttp } from "./erro";
 
 /** Como o anfitrião aceita cartão. Mora aqui (e não no model) para as telas
@@ -20,6 +31,15 @@ export type ConfigCartao = {
   link: string;
   repassarTaxa: boolean;
   taxaPercentual: number;
+  /**
+   * Só no modo "mercadopago": a conta do anfitrião está conectada agora?
+   *
+   * Não é um campo do evento — é um fato da CONTA dele, que vive no Usuario.
+   * Quem preenche é quem tem banco à mão (`configRecebimentoDoEvento`, em
+   * lib/pagamentos.ts); quem lê o evento cru recebe `false`. Fica dentro da
+   * configuração para `configurado()` continuar sendo uma função síncrona.
+   */
+  contaConectada: boolean;
 };
 
 export type PedidoCartao = {
@@ -31,6 +51,10 @@ export type PedidoCartao = {
   convidadoNome: string;
   /** Para onde o convidado volta depois de pagar */
   urlRetorno: string;
+  /** Dono do evento: no modo "mercadopago" é a conta que recebe */
+  anfitriaoId: string;
+  /** Comissão da Azuos em reais, retida no checkout. 0 = sem comissão. */
+  taxaPlataforma: number;
 };
 
 export type DestinoCartao = {
@@ -41,6 +65,8 @@ export type DestinoCartao = {
    * na tela do provedor, então a nossa tela mostra quanto ele deve digitar.
    */
   valorAberto: boolean;
+  /** Id da cobrança no provedor, quando ele gera uma (preferência do MP) */
+  referencia: string;
 };
 
 export type ProvedorCartao = {
@@ -63,37 +89,22 @@ export const provedorLink: ProvedorCartao = {
       throw new ErroHttp(400, "O link de cartão deste evento não está configurado.");
     // O link é fixo e normalmente de valor aberto: quem digita o valor é o
     // convidado, na tela do provedor. Por isso a nossa tela repete o valor.
-    return { url: String(config.link), valorAberto: true };
+    return { url: String(config.link), valorAberto: true, referencia: "" };
   },
 };
 
-/** Ponto de integração da Fase 3 (OAuth + Checkout Pro na conta do anfitrião). */
-export const provedorMercadoPago: ProvedorCartao = {
-  modo: "mercadopago",
-
-  configurado() {
-    return false;
-  },
-
-  async urlDePagamento() {
-    throw new ErroHttp(
-      501,
-      "O pagamento por cartão pela Azuos ainda não está disponível. Use o Pix."
-    );
-  },
-};
-
-/** Provedor que atende a configuração do evento, ou null quando não há cartão. */
-export function provedorDoEvento(config: ConfigCartao): ProvedorCartao | null {
-  if (config.modo === "link") return provedorLink;
-  if (config.modo === "mercadopago") return provedorMercadoPago;
-  return null;
-}
-
-/** O evento aceita cartão agora? (modo escolhido E provedor configurado) */
+/**
+ * O evento aceita cartão agora? Modo escolhido E pronto para receber.
+ *
+ * Não pede nada ao provedor do Mercado Pago de propósito: a resposta dele é
+ * `contaConectada`, um fato que já vem resolvido na configuração. Assim esta
+ * pergunta — feita em toda abertura de convite e em toda publicação — continua
+ * sendo síncrona e sem banco.
+ */
 export function cartaoAtivo(config: ConfigCartao) {
-  const provedor = provedorDoEvento(config);
-  return Boolean(provedor?.configurado(config));
+  if (config.modo === "link") return provedorLink.configurado(config);
+  if (config.modo === "mercadopago") return Boolean(config.contaConectada);
+  return false;
 }
 
 /** Valor do presente no cartão: soma a taxa quando o anfitrião repassa. */

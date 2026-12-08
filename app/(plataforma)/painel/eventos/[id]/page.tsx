@@ -12,6 +12,7 @@ import EditorPresentes from "@/components/painel/EditorPresentes";
 import PreviaConvite from "@/components/painel/PreviaConvite";
 import s from "@/components/painel/painel.module.css";
 import Icone, { type NomeIcone } from "@/components/plataforma/Icone";
+import { conexaoDoUsuario, mercadoPagoDisponivel } from "@/lib/contaMercadoPago";
 import { conectar } from "@/lib/db";
 import { listarNomes } from "@/lib/formato";
 import { formularioDoEvento, recebimentoDoEvento } from "@/lib/formularioEvento";
@@ -48,7 +49,7 @@ const SECOES = [
 
 type Seccao = (typeof SECOES)[number]["chave"];
 
-type Props = { params: { id: string }; searchParams: { aba?: string } };
+type Props = { params: { id: string }; searchParams: { aba?: string; mp?: string } };
 
 export default async function PaginaEvento({ params, searchParams }: Props) {
   const usuario = await usuarioDaSessao();
@@ -80,6 +81,16 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
           (p) => presentePainel(p as Record<string, any>)
         )
       : [];
+
+  // Conta Mercado Pago do anfitrião: só a aba Recebimento precisa saber.
+  const mp = {
+    disponivel: mercadoPagoDisponivel(),
+    conexao:
+      aba === "recebimento"
+        ? await conexaoDoUsuario(usuario.id)
+        : { conectado: false, mpUserId: "", conectadoEm: "", producao: true },
+    aviso: String(searchParams.mp ?? ""),
+  };
 
   const pagamentos =
     aba === "recebidos"
@@ -184,6 +195,7 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
             <AbaRecebimento
               eventoId={params.id}
               recebimento={recebimentoDoEvento(doc as Record<string, any>)}
+              mp={mp}
             />
           )}
 
@@ -258,7 +270,8 @@ const AJUDA: Record<Seccao, string> = {
   dados: "O que muda aqui aparece no convite. Nada vai para o ar antes de você publicar.",
   fotos: "Três fotos: uma no topo, uma no meio e uma no fim do convite. Todas são opcionais.",
   presentes: "Cada presente tem seu valor. O convidado escolhe, paga por Pix ou cartão e deixa um recado.",
-  recebimento: "Sua chave Pix recebe direto, sem taxa. Cartão é opcional, pelo seu link de pagamento.",
+  recebimento:
+    "Sua chave Pix recebe direto, sem taxa. Cartão é opcional: pelo seu link de pagamento ou pela sua conta Mercado Pago.",
   previa: "O convite inteiro, com o tema do evento, exatamente como o convidado recebe.",
   convidados: "Quem confirmou presença e quantas pessoas vêm.",
   recebidos: "Quem presenteou, com qual valor e qual recado. Você confere no extrato e confirma.",

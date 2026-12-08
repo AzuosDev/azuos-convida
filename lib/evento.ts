@@ -2,8 +2,10 @@
 import { isValidObjectId } from "mongoose";
 import { cache } from "react";
 import { cartaoAtivo } from "./cartao";
+import { contaMpConectada } from "./contaMercadoPago";
 import { conectar } from "./db";
 import { cotasReservadas } from "./pagamentos";
+import { sincronizarPresenteMp } from "./pagamentoMercadoPago";
 import { configRecebimento, pixAtivo } from "./recebimento";
 import { conviteNoAr, situacaoDoEvento } from "./publicacao";
 import Evento from "@/models/Evento";
@@ -41,16 +43,33 @@ function grupo(
   return { titulo: valor?.titulo?.trim() || "", nomes };
 }
 
+/**
+ * A conta Mercado Pago do anfitrião está conectada?
+ *
+ * Só vai ao banco quando o evento escolheu o modo "mercadopago": o convite que
+ * recebe por Pix (a maioria) não paga por essa consulta.
+ */
+export async function contaMpDoEvento(doc: Record<string, any>): Promise<boolean> {
+  if (configRecebimento(doc).cartao.modo !== "mercadopago") return false;
+  return contaMpConectada(String(doc?.anfitriaoId ?? ""));
+}
+
 /** O que o convite mostra sobre o recebimento. A chave Pix fica no servidor. */
-export function montarRecebimentoView(doc: Record<string, any>): RecebimentoView {
+export function montarRecebimentoView(
+  doc: Record<string, any>,
+  contaMpConectada = false
+): RecebimentoView {
   const config = configRecebimento(doc);
+  if (contaMpConectada) config.cartao.contaConectada = true;
   const ativo = cartaoAtivo(config.cartao);
   return {
     pixAtivo: pixAtivo(config),
     nomeRecebedor: config.pix.nomeRecebedor,
     cartao: {
       ativo,
-      // Link fixo do anfitrião: quem digita o valor é o convidado, lá.
+      modo: config.cartao.modo,
+      // Link fixo do anfitrião: quem digita o valor é o convidado, lá. No
+      // Checkout Pro o valor já vai fechado na cobrança.
       valorAberto: ativo && config.cartao.modo === "link",
       repassarTaxa: config.cartao.repassarTaxa,
       taxaPercentual: config.cartao.taxaPercentual,
@@ -58,8 +77,13 @@ export function montarRecebimentoView(doc: Record<string, any>): RecebimentoView
   };
 }
 
-/** Converte o documento do Mongo no formato simples que os temas consomem. */
-export function montarEventoView(doc: Record<string, any>): EventoView {
+/** Converte o documento do Mongo no formato simples que os temas consomem.
+ *  `contaMpConectada` vem de `contaMpDoEvento()` — é o que decide se o botão
+ *  de cartão do modo "mercadopago" aparece. */
+export function montarEventoView(
+  doc: Record<string, any>,
+  contaMpConectada = false
+): EventoView {
   const tipo: TipoEvento = ehTipoEvento(doc.tipo) ? doc.tipo : "festa";
   const anfitrioes = (doc.anfitrioes ?? []).map((n: unknown) => String(n).trim()).filter(Boolean);
   const nomesAnfitrioes = listarNomes(anfitrioes);
@@ -112,7 +136,7 @@ export function montarEventoView(doc: Record<string, any>): EventoView {
       ativo: Boolean(doc.valorLivre?.ativo),
       minimo: Number(doc.valorLivre?.minimo ?? 30),
     },
-    recebimento: montarRecebimentoView(doc),
+    recebimento: montarRecebimentoView(doc, contaMpConectada),
     whatsappAnfitriao: whatsapp,
   };
 }
@@ -150,7 +174,8 @@ export const buscarEventoPublicado = cache(
       bloqueado: { $ne: true },
     }).lean();
     if (!doc || !conviteNoAr(doc as Record<string, any>)) return null;
-    return montarEventoView(doc as Record<string, any>);
+    const registro = doc as Record<string, any>;
+    return montarEventoView(registro, await contaMpDoEvento(registro));
   }
 );
 
@@ -195,12 +220,17 @@ export async function buscarPresentes(
 /**
  * Presente registrado nesta visita, para a página de obrigado.
  * Sempre amarrado ao evento do link: um id de outro evento não abre nada.
+ *
+ * Antes de ler, a cobrança do Mercado Pago que ainda está pendente é posta em
+ * dia: normalmente o webhook já resolveu, mas se a notificação atrasou é aqui
+ * que o convidado vê "confirmado" em vez de ficar esperando.
  */
 export async function buscarPagamentoDoConvidado(
   eventoId: string,
   id: string | undefined
 ): Promise<PagamentoView | null> {
   if (!id || !isValidObjectId(id)) return null;
+  await sincronizarPresenteMp(id);
   await conectar();
   const doc = await Pagamento.findOne({ _id: id, eventoId }).lean();
   if (!doc) return null;
@@ -212,5 +242,9 @@ export async function buscarPagamentoDoConvidado(
     txid: String(doc.txid ?? ""),
     convidadoNome: String(doc.convidadoNome ?? ""),
     recado: String(doc.recado ?? ""),
+    // Status de verdade: no Mercado Pago é o webhook que o atualiza, então a
+    // página de obrigado mostra "confirmado" sem ninguém mexer na mão.
+    status: (doc.status ?? "informado") as PagamentoView["status"],
+    origem: (doc.origem ?? "direto") as PagamentoView["origem"],
   };
 }
