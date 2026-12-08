@@ -26,6 +26,21 @@ Produto da Azuos Dev. Nome: Azuos Convida (repo `azuos-convida`).
 ## Origem
 O código inicial veio de um convite de casamento único (config em `config/evento.ts`). O layout dele vira o tema `classico-rosa`.
 
+## Aparência — não se refaz
+
+A interface da plataforma foi redesenhada e aprovada no protótipo
+`https://claude.ai/artifact/8TnRN2HTBauMfGqF2EpPwJ`, implementada no commit `94b5a3f`.
+**Esse desenho é o ponto de partida de toda tela nova.** A regra completa, com o que
+é proibido e o que conferir antes do commit, está em `PROMPTS.md` → "Regra permanente".
+Resumo: tokens `--az-*` de `styles/plataforma.css`, classes de
+`components/painel/painel.module.css`, ícones de `components/plataforma/Icone.tsx`;
+superfície é sombra + anel `inset`, nunca `border: 1px solid`; sem cor literal, sem
+`style` inline, sem CSS Module novo no painel, sem emoji; seção nova entra no array
+`SECOES` do editor e passo novo no `PASSOS` do assistente, nunca como página solta;
+nunca inventar preço, taxa ou número.
+Antes de commitar qualquer fase, rodar `git diff --stat` e reverter todo arquivo de
+layout que mudou sem a fase ter pedido.
+
 ## Fluxo de trabalho com o Claude Code
 - Rodar **um prompt do `PROMPTS.md` por vez, na ordem**.
 - Ao terminar uma fase: `npm run build` sem erros → commit da fase → **parar e esperar a confirmação do Felipe** antes de começar a próxima.
