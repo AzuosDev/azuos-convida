@@ -210,10 +210,17 @@ const DESENHOS: Record<NomeIcone, ReactNode> = {
   ),
 };
 
+// Tamanho padrão em `em`: o ícone acompanha a letra de quem o usa. Sem isso,
+// um <Icone> sem classe de tamanho vira um desenho gigante — o globals.css dá
+// `display: block; max-width: 100%` a todo svg, e ele estica até a largura do
+// bloco. As regras `.classe svg { width; height }` do CSS Module continuam
+// mandando, porque CSS ganha de atributo.
 export default function Icone({ nome, className }: { nome: NomeIcone; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
+      width="1em"
+      height="1em"
       className={className}
       fill="none"
       stroke="currentColor"
