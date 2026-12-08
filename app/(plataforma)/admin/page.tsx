@@ -9,7 +9,7 @@ import RodapeAzuos from "@/components/plataforma/RodapeAzuos";
 import { exigirAdmin } from "@/lib/admin";
 import { cadastrosPorMes, resumoAdmin } from "@/lib/adminDados";
 import { brl } from "@/lib/formato";
-import { listarPlanos } from "@/lib/planos";
+import { listarPlanos, textoPreco } from "@/lib/planos";
 
 export const metadata: Metadata = { title: "Admin — Azuos Convida", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -139,8 +139,10 @@ export default async function PaginaAdmin() {
               <div key={plano.chave} className={s.item}>
                 <span className={s.itemNome}>{plano.nome}</span>
                 <span className={s.itemMeta}>
-                  {plano.preco === 0 ? "Grátis" : `${brl(plano.preco)} por evento`} · taxa{" "}
-                  {plano.taxaPercentual}%
+                  {plano.preco === null || plano.preco === 0
+                    ? textoPreco(plano.preco)
+                    : `${textoPreco(plano.preco)} por evento`}{" "}
+                  · taxa {plano.taxaPercentual}%
                 </span>
                 <span className={s.itemEtiquetas}>
                   <span className={pa.chip}>

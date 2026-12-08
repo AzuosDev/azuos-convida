@@ -58,7 +58,11 @@ export async function PATCH(req: Request, { params }: Contexto) {
     if (corpo.tema !== undefined) {
       const tema = String(corpo.tema);
       if (!temas[tema]) throw new ErroHttp(400, "Tema inválido.");
-      const liberados = temasPermitidos(listaDeTemas.map((t) => t.slug), limites);
+      const liberados = temasPermitidos(
+        listaDeTemas.map((t) => t.slug),
+        limites,
+        String(evento.tema ?? "")
+      );
       if (!liberados.includes(tema))
         throw new ErroHttp(403, "Este tema é dos planos pagos. Mude de plano para usá-lo.");
       evento.tema = tema;

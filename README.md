@@ -48,7 +48,9 @@ Fotos locais: `public/fotos/foto1.jpg`, `foto2.jpg`, `foto3.jpg` (sem elas apare
 ## Rotas
 | Rota | O que é |
 |---|---|
-| `/` | Início (landing definitiva chega na Fase 6) |
+| `/` | Início: o que é, como funciona, planos lidos do banco e perguntas frequentes |
+| `/termos`, `/privacidade` | Páginas legais (rascunho em revisão jurídica) |
+| `/sitemap.xml`, `/robots.txt` | SEO: landing, páginas legais e convites no ar |
 | `/{slug}` | Convite do evento |
 | `/{slug}/presentes` | Lista de presentes |
 | `/{slug}/obrigado` | Retorno do pagamento |
@@ -137,13 +139,34 @@ plano grátis libera os primeiros (`temasPermitidos` em `lib/planos.ts`).
 O anfitrião escolhe na seção **Aparência** do editor e no passo **O convite** do
 assistente, com a prévia ao vivo ao lado.
 
+## Planos, preços e limites
+O catálogo mora no banco (`ConfigPlano`) e se edita em `/admin/planos`. `lib/planos.ts`
+é a única porta: a landing, as rotas do painel e o admin leem de lá.
+
+O **preço não nasce no código**. Enquanto a Azuos não digitar o valor de um plano, ele
+fica `null`: a landing escreve *"Preço a definir"* e a tela de publicação não deixa
+abrir pedido para aquele tipo de festa, em vez de inventar um número ou publicar de
+graça. Preço `0` é publicação grátis de verdade.
+
+Os limites são aplicados **no servidor**, e a mensagem aparece onde o anfitrião está:
+
+| Limite | Onde é imposto | O que o anfitrião vê |
+|---|---|---|
+| Festas publicadas por vez | `POST /api/painel/eventos/[id]/publicacao` | aviso na tela de publicação |
+| Presentes na lista | `POST /api/painel/eventos/[id]/presentes` | contador e aviso na seção Presentes |
+| Temas liberados | `POST /api/painel/eventos` e `PATCH .../eventos/[id]` | cadeado no cartão do tema, na seção Aparência |
+| Cotas por presente | rotas de presentes | campo ignorado quando o plano não tem |
+
+O tema que a festa já usa continua escolhível mesmo fora do limite: foi a plataforma
+que o deu como padrão do tipo de festa (`temasPermitidos`).
+
 ## Variáveis de ambiente
 Veja o `.env.example`. Nunca commite `.env*`.
 
 ## Roteiro
-O desenvolvimento segue as fases do `PROMPTS.md`. Fases 0, 1, 2, 2.5 e 3 concluídas.
+O desenvolvimento segue as fases do `PROMPTS.md`. Concluídas: 0, 1, 2, 2.5, 3, 4
+(temas do convite), 5 (confirmação de presença) e 6 (planos, limites, páginas legais
+e SEO). Falta a Fase 7: deploy na Vercel.
 
-A aba **Convidados** ainda fica com texto de espera: a confirmação de presença dentro do
-site é a Fase 4. Hoje o RSVP vai pelo WhatsApp que o anfitrião cadastrou — quando a rota
-de RSVP existir, ela entra no mesmo `limitarPorIp` de `lib/limiteTaxa.ts` já usado em
-`/api/presentear` e `/api/cadastrar`.
+As páginas `/termos` e `/privacidade` estão marcadas como **rascunho** na própria tela:
+o texto descreve o que o produto faz hoje e ainda precisa de revisão jurídica.

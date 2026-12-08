@@ -22,9 +22,11 @@ export default async function PaginaNovoEvento({
 
   const urlBase = urlDoSite().replace(/^https?:\/\//, "");
   const temas = resumoDosTemas();
+  // Limites do plano da conta: os temas que ela pode escolher e o tamanho da lista.
+  const limites = await limitesDaConta(usuario.plano);
   const temasLiberados = temasPermitidos(
     temas.map((t) => t.slug),
-    await limitesDaConta(usuario.plano),
+    limites,
   );
 
   return (
@@ -32,6 +34,7 @@ export default async function PaginaNovoEvento({
       urlBase={urlBase}
       temas={temas}
       temasLiberados={temasLiberados}
+      limitePresentes={limites.presentes}
       recebimentoInicial={recebimentoDoEvento({})}
       mp={{
         disponivel: mercadoPagoDisponivel(),

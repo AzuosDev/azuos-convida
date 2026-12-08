@@ -327,6 +327,58 @@
 .planoTexto { font-size: 13.5px; color: var(--az-texto-suave); line-height: 1.6; }
 .planoBotao { margin-top: 22px; }
 
+/* -------------------------------- FAQ -------------------------------- */
+
+.faq { display: grid; gap: 12px; margin-top: 30px; }
+@media (min-width: 900px) {
+  .faq { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+
+.faqItem {
+  padding: 18px 20px;
+  border-radius: var(--az-r-lg);
+  background: var(--az-superficie);
+  box-shadow: var(--az-sombra-2), inset 0 0 0 1px var(--az-borda);
+}
+
+.faqItem summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--az-fonte-marca);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--az-texto);
+}
+.faqItem summary::-webkit-details-marker { display: none; }
+
+/* Sinal de abrir/fechar: o + gira e vira × quando a resposta está aberta. */
+.faqSinal {
+  margin-left: auto;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--az-superficie-2);
+  color: var(--az-primaria);
+  transition: transform 0.18s;
+}
+.faqSinal svg { width: 15px; height: 15px; }
+.faqItem[open] .faqSinal { transform: rotate(45deg); }
+
+.faqResposta {
+  margin-top: 11px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--az-texto-suave);
+  max-width: 60ch;
+}
+
 /* ------------------------------ rodapé ------------------------------ */
 
 .rodape {

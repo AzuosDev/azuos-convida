@@ -78,6 +78,7 @@ async function abrirCobranca(
   evento: DocumentoEvento,
   usuarioId: string,
   plano: PlanoView,
+  valor: number,
   codigoPedido: string,
   jaPago: boolean
 ) {
@@ -87,7 +88,7 @@ async function abrirCobranca(
     codigoPedido,
     plano: plano.chave,
     planoNome: plano.nome,
-    valor: plano.preco,
+    valor,
     status: jaPago ? "pago" : "aguardando",
     forma: jaPago ? "gratuito" : null,
     provedor: provedorManual.modo,
@@ -122,15 +123,24 @@ export const provedorManual: ProvedorCobranca = {
       planoDaFesta(evento.tipo),
     ]);
 
+    // Sem preço definido no banco não há o que cobrar nem o que dar de graça:
+    // a publicação espera a Azuos decidir o valor em /admin/planos.
+    if (plano.preco === null)
+      throw new ErroHttp(
+        409,
+        `O preço para publicar uma festa do plano ${plano.nome} ainda não foi definido. Fale com a Azuos no WhatsApp.`
+      );
+
     // Pedido já aberto: devolve o mesmo código, sem cobrar duas vezes.
     const emAberto = situacao === "aguardando_pagamento" && evento.codigoPedido;
     const codigoPedido = emAberto ? String(evento.codigoPedido) : await gerarCodigoPedido();
-    const semCusto = plano.preco <= 0;
+    const valor = plano.preco;
+    const semCusto = valor <= 0;
 
     if (!emAberto) {
       evento.statusPublicacao = semCusto ? "publicado" : "aguardando_pagamento";
       evento.planoContratado = plano.chave;
-      evento.valor = plano.preco;
+      evento.valor = valor;
       evento.codigoPedido = codigoPedido;
       evento.solicitadoEm = new Date();
 
@@ -142,15 +152,15 @@ export const provedorManual: ProvedorCobranca = {
 
       sincronizarEspelho(evento);
       await evento.save();
-      await abrirCobranca(evento, usuarioId, plano, codigoPedido, semCusto);
+      await abrirCobranca(evento, usuarioId, plano, valor, codigoPedido, semCusto);
     }
 
     return {
       codigoPedido,
       plano,
-      valor: plano.preco,
+      valor,
       status: semCusto ? "pago" : "aguardando",
-      pixCopiaECola: pixDoPedido(config, plano.preco, codigoPedido),
+      pixCopiaECola: pixDoPedido(config, valor, codigoPedido),
     };
   },
 
@@ -198,7 +208,7 @@ export const provedorManual: ProvedorCobranca = {
         codigoPedido: String(evento.codigoPedido || "") || "AZ-CORTESIA",
         plano: plano.chave,
         planoNome: plano.nome,
-        valor: forma === "cortesia" ? 0 : Number(evento.valor ?? plano.preco),
+        valor: forma === "cortesia" ? 0 : Number(evento.valor ?? plano.preco ?? 0),
         status: "pago",
         forma,
         provedor: this.modo,

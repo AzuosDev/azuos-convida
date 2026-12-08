@@ -49,7 +49,7 @@ export async function POST(req: Request, { params }: Contexto) {
     // Limite de festas no ar: só vale para publicação sem custo. Publicação
     // paga é por evento — quem paga duas festas pode ter as duas no ar.
     const plano = await planoDaFesta(evento.tipo);
-    if (plano.preco <= 0 && plano.limites.eventosAtivos !== null) {
+    if (plano.preco === 0 && plano.limites.eventosAtivos !== null) {
       const noAr = await Evento.countDocuments({
         anfitriaoId: usuario.id,
         publicado: true,

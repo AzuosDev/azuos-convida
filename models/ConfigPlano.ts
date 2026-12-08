@@ -9,8 +9,8 @@ const ConfigPlanoSchema = new Schema(
   {
     chave: { type: String, enum: CHAVES_PLANO, required: true, unique: true, index: true },
     nome: { type: String, trim: true, required: true },
-    /** Preço por evento, em reais. 0 = grátis. */
-    preco: { type: Number, required: true, min: 0, max: 100000 },
+    /** Preço por evento, em reais. 0 = grátis; null = ainda a definir. */
+    preco: { type: Number, default: null, min: 0, max: 100000 },
     /** Frase curta que aparece no cartão do plano na landing. */
     resumo: { type: String, trim: true, default: "" },
     /** Tipos de evento atendidos por este plano. Vazio = todos. */

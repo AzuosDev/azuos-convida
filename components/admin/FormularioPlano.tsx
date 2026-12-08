@@ -14,7 +14,7 @@ const texto = (valor: number | null) => (valor === null ? "" : String(valor));
 
 export default function FormularioPlano({ plano }: { plano: PlanoView }) {
   const [nome, setNome] = useState(plano.nome);
-  const [preco, setPreco] = useState(String(plano.preco));
+  const [preco, setPreco] = useState(plano.preco === null ? "" : String(plano.preco));
   const [resumo, setResumo] = useState(plano.resumo);
   const [eventosAtivos, setEventosAtivos] = useState(texto(plano.limites.eventosAtivos));
   const [presentes, setPresentes] = useState(texto(plano.limites.presentes));
@@ -82,6 +82,7 @@ export default function FormularioPlano({ plano }: { plano: PlanoView }) {
             min={0}
             step="1"
             value={preco}
+            placeholder="a definir"
             onChange={(e) => setPreco(e.target.value)}
           />
         </label>
@@ -97,6 +98,11 @@ export default function FormularioPlano({ plano }: { plano: PlanoView }) {
           />
         </label>
       </div>
+
+      <p className={s.ajudaCampo}>
+        Preço vazio: a landing escreve &ldquo;Preço a definir&rdquo; e este tipo de festa não pode ser
+        publicado até o valor ser decidido. Preço 0 = publicação grátis.
+      </p>
 
       <label className={pa.campo}>
         <span className={pa.rotulo}>Frase do cartão na landing</span>

@@ -5,6 +5,7 @@
 // admin leem daqui. Os PADROES abaixo só semeiam a coleção na primeira leitura
 // (com $setOnInsert) — depois disso, quem manda é o que o admin salvou.
 import { conectar } from "./db";
+import { brl } from "./formato";
 import type { TipoEvento } from "./tiposEvento";
 import ConfigPlano, { CHAVES_PLANO, type ChavePlano } from "@/models/ConfigPlano";
 import type { Plano } from "@/models/Usuario";
@@ -26,7 +27,8 @@ export type LimitesPlano = {
 export type PlanoView = {
   chave: ChavePlano;
   nome: string;
-  preco: number;
+  /** Preço por evento. 0 = grátis; null = ainda não definido no banco. */
+  preco: number | null;
   resumo: string;
   tiposEvento: TipoEvento[];
   limites: LimitesPlano;
@@ -36,7 +38,12 @@ export type PlanoView = {
   ativo: boolean;
 };
 
-/** Valores iniciais da fase 2.2. Tudo editável depois em /admin/planos. */
+/**
+ * Semente dos planos: nome, limites e para que tipo de festa cada um serve.
+ * O PREÇO não vem daqui — preço é decisão comercial e só existe depois que o
+ * admin digita em /admin/planos. Até lá, `preco` é null e a landing escreve
+ * "Preço a definir" em vez de um número de exemplo.
+ */
 export const PLANOS_PADRAO: PlanoView[] = [
   {
     chave: "gratis",
@@ -53,7 +60,7 @@ export const PLANOS_PADRAO: PlanoView[] = [
   {
     chave: "festa",
     nome: "Festa",
-    preco: 59,
+    preco: null,
     resumo: "Aniversário, chá de bebê, chá de panela e festa.",
     tiposEvento: ["aniversario", "cha-de-bebe", "cha-de-panela", "festa"],
     limites: { eventosAtivos: 1, presentes: 40, temas: null, cotas: true },
@@ -65,7 +72,7 @@ export const PLANOS_PADRAO: PlanoView[] = [
   {
     chave: "casamento",
     nome: "Casamento",
-    preco: 179,
+    preco: null,
     resumo: "Casamento, 15 anos e formatura, com lista completa.",
     tiposEvento: ["casamento", "formatura"],
     limites: { eventosAtivos: null, presentes: null, temas: null, cotas: true },
@@ -84,13 +91,21 @@ function numeroOuNulo(valor: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
 }
 
+/** Preço gravado no banco. Diferente dos limites, aqui 0 é um valor (grátis). */
+function precoOuNulo(valor: unknown): number | null {
+  if (valor === null || valor === undefined || valor === "") return null;
+  const n = Number(valor);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100) / 100;
+}
+
 function montarPlano(doc: Record<string, any>): PlanoView {
   const chave = String(doc.chave) as ChavePlano;
   const padrao = PADRAO_POR_CHAVE.get(chave) ?? PLANOS_PADRAO[0];
   return {
     chave,
     nome: String(doc.nome ?? padrao.nome),
-    preco: Number(doc.preco ?? padrao.preco),
+    preco: precoOuNulo(doc.preco),
     resumo: String(doc.resumo ?? ""),
     tiposEvento: (doc.tiposEvento ?? []).map(String) as TipoEvento[],
     limites: {
@@ -161,10 +176,30 @@ export async function limitesDaConta(plano: Plano): Promise<LimitesPlano> {
   return config.limites;
 }
 
-/** Lista de temas que a conta pode escolher, a partir dos temas registrados. */
-export function temasPermitidos(todos: string[], limites: LimitesPlano) {
+/**
+ * Lista de temas que a conta pode escolher, a partir dos temas registrados.
+ * `emUso` é o tema que a festa já tem: ele continua disponível mesmo fora do
+ * limite, porque foi a plataforma que o deu como padrão do tipo de festa.
+ */
+export function temasPermitidos(todos: string[], limites: LimitesPlano, emUso?: string) {
   if (limites.temas === null) return todos;
-  return todos.slice(0, Math.max(1, limites.temas));
+  const liberados = todos.slice(0, Math.max(1, limites.temas));
+  if (emUso && todos.includes(emUso) && !liberados.includes(emUso)) liberados.push(emUso);
+  return liberados;
+}
+
+/** O plano já tem preço definido pela Azuos? */
+export function precoDefinido(plano: { preco: number | null }) {
+  return plano.preco !== null;
+}
+
+/**
+ * Como o preço aparece na tela. Sem preço no banco não existe número: a frase
+ * é "Preço a definir" — a mesma do protótipo aprovado, nunca um valor de
+ * exemplo. Com preço, é o valor formatado (0 incluído: "R$ 0,00" é grátis).
+ */
+export function textoPreco(preco: number | null) {
+  return preco === null ? "Preço a definir" : brl(preco);
 }
 
 /** "Até 15 presentes" / "Presentes ilimitados" — texto curto para a landing. */

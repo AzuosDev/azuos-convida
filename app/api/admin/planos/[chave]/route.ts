@@ -21,6 +21,16 @@ function limite(valor: unknown, maximo: number) {
   return Math.floor(n);
 }
 
+/** Preço por evento: número >= 0, ou null (vazio = preço ainda a definir). */
+function preco(valor: unknown) {
+  const texto = String(valor ?? "").trim().replace(",", ".");
+  if (!texto) return null;
+  const n = Number(texto);
+  if (!Number.isFinite(n) || n < 0 || n > 100000)
+    throw new ErroHttp(400, "O preço precisa ficar entre 0 e 100000, ou vazio para a definir.");
+  return Math.round(n * 100) / 100;
+}
+
 function numero(valor: unknown, maximo: number, nome: string) {
   const n = Number(String(valor ?? "").replace(",", "."));
   if (!Number.isFinite(n) || n < 0 || n > maximo)
@@ -44,7 +54,7 @@ export async function PATCH(req: Request, { params }: Contexto) {
     const limites = (corpo.limites ?? {}) as Record<string, unknown>;
     const dados = {
       nome,
-      preco: numero(corpo.preco, 100000, "O preço"),
+      preco: preco(corpo.preco),
       resumo: String(corpo.resumo ?? "").trim().slice(0, 140),
       tiposEvento: (Array.isArray(corpo.tiposEvento) ? corpo.tiposEvento : []).filter(ehTipoEvento),
       limites: {
@@ -70,7 +80,7 @@ export async function PATCH(req: Request, { params }: Contexto) {
       "editar-plano",
       `plano:${chave}`,
       dados.nome,
-      `R$ ${dados.preco} por evento · taxa ${dados.taxaPercentual}% · ${
+      `${dados.preco === null ? "preço a definir" : `R$ ${dados.preco} por evento`} · taxa ${dados.taxaPercentual}% · ${
         dados.limites.presentes === null ? "presentes ilimitados" : `${dados.limites.presentes} presentes`
       }`
     );

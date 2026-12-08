@@ -74,6 +74,8 @@ type Props = {
   temas: ResumoTema[];
   /** Temas que o plano da conta libera, na ordem do registro */
   temasLiberados: string[];
+  /** Presentes que o plano da conta permite na lista. null = sem limite */
+  limitePresentes: number | null;
   recebimentoInicial: FormularioRecebimento;
   mp: { disponivel: boolean; conexao: ConexaoMpView; aviso: string };
 };
@@ -82,6 +84,7 @@ export default function AssistenteNovoEvento({
   urlBase,
   temas,
   temasLiberados,
+  limitePresentes,
   recebimentoInicial,
   mp,
 }: Props) {
@@ -388,6 +391,7 @@ export default function AssistenteNovoEvento({
             eventoId={eventoId}
             presentes={presentes}
             tipo={formulario.tipo}
+            limite={limitePresentes}
           />
         )}
 

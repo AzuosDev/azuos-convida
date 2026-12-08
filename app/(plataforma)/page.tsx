@@ -5,9 +5,10 @@ import { MiniConvite, PALETA_DO_TIPO } from "@/components/plataforma/ArteConvite
 import AlternarTema from "@/components/plataforma/AlternarTema";
 import Icone, { type NomeIcone } from "@/components/plataforma/Icone";
 import LogoAzuosConvida from "@/components/plataforma/LogoAzuosConvida";
-import { brl } from "@/lib/formato";
-import { listarPlanos, textoLimite } from "@/lib/planos";
+import { lerConfigGeral } from "@/lib/configGeral";
+import { listarPlanos, textoLimite, textoPreco } from "@/lib/planos";
 import { TIPOS, TIPOS_EVENTO, type TipoEvento } from "@/lib/tiposEvento";
+import { listaDeTemas } from "@/temas";
 import { metadataPlataforma } from "./metadataPlataforma";
 import s from "./page.module.css";
 
@@ -33,7 +34,34 @@ const ICONE_DO_TIPO: Record<TipoEvento, NomeIcone> = {
 
 export default async function Inicio() {
   // Os planos vêm do banco (model ConfigPlano), editáveis em /admin/planos.
-  const planos = (await listarPlanos()).filter((p) => p.ativo);
+  // O prazo do convite no ar também: é o ajuste `diasAposEvento` do admin.
+  const [planos, config] = await Promise.all([
+    listarPlanos().then((lista) => lista.filter((p) => p.ativo)),
+    lerConfigGeral(),
+  ]);
+
+  // Perguntas do FAQ. Nenhuma resposta inventa número: o prazo vem do ajuste do
+  // admin e a quantidade de temas, do registro em temas/index.ts.
+  const PERGUNTAS = [
+    {
+      pergunta: "O presente por Pix cai na minha conta?",
+      resposta:
+        "Cai. O convidado paga no seu Pix ou na sua conta Mercado Pago, e o valor entra direto para você, com o recado dele junto. O dinheiro não passa pela Azuos nem fica parado aqui esperando repasse.",
+    },
+    {
+      pergunta: "Quanto tempo o convite fica no ar?",
+      resposta: `Da publicação até ${config.diasAposEvento} dias depois da data da festa — tempo de os convidados verem as fotos e de você conferir os presentes com calma. Depois disso o link sai do ar e a sua lista de recebidos continua no painel.`,
+    },
+    {
+      pergunta: "Posso trocar o tema depois de publicar?",
+      resposta: `Pode, quantas vezes quiser. São ${listaDeTemas.length} temas na seção Aparência do editor: você escolhe, vê a prévia na hora e salva. Quem abrir o link depois disso já vê o convite novo — o endereço continua o mesmo.`,
+    },
+    {
+      pergunta: "Preciso pagar para montar o convite?",
+      resposta:
+        "Não. Montar, trocar as fotos, mexer na lista de presentes e mostrar a prévia para quem está ajudando é de graça. O pagamento é só para publicar o link da festa.",
+    },
+  ];
 
   return (
     <div className={s.inicio}>
@@ -295,8 +323,10 @@ export default async function Inicio() {
                 className={`${s.plano} ${plano.destaque ? s.planoDestaque : ""}`}
               >
                 <h3>{plano.nome}</h3>
+                {/* Preço sem valor no banco não vira número de exemplo: vira a
+                    frase "Preço a definir", como no protótipo aprovado. */}
                 <div className={s.preco}>
-                  {brl(plano.preco)}
+                  {textoPreco(plano.preco)}
                   <small>{plano.preco === 0 ? "para sempre" : "por evento, sem mensalidade"}</small>
                 </div>
                 {plano.resumo && <p className={s.planoTexto}>{plano.resumo}</p>}
@@ -347,6 +377,27 @@ export default async function Inicio() {
           </div>
         </section>
 
+        {/* -------------------------------- FAQ -------------------------------- */}
+        <section className={s.secao} id="perguntas">
+          <h2 className={s.secaoTitulo}>Perguntas que todo mundo faz.</h2>
+          <p className={s.secaoTexto}>
+            O que mais dá dúvida antes de montar a festa — respondido sem letrinha miúda.
+          </p>
+
+          <div className={s.faq}>
+            {PERGUNTAS.map(({ pergunta, resposta }) => (
+              <details key={pergunta} className={s.faqItem}>
+                <summary>
+                  {pergunta}
+                  <span className={s.faqSinal} aria-hidden="true">
+                    <Icone nome="mais" />
+                  </span>
+                </summary>
+                <p className={s.faqResposta}>{resposta}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       </main>
 
       <footer className={s.rodape}>
@@ -359,6 +410,9 @@ export default async function Inicio() {
               Azuos Dev
             </a>
           </span>
+          <span>·</span>
+          <Link href="/termos">Termos de uso</Link>
+          <Link href="/privacidade">Privacidade</Link>
           <span>·</span>
           <span>Pagamentos por Mercado Pago</span>
         </div>

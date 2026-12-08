@@ -24,10 +24,13 @@ export default function EditorPresentes({
   eventoId,
   presentes: iniciais,
   tipo,
+  limite,
 }: {
   eventoId: string;
   presentes: PresentePainel[];
   tipo: TipoEvento;
+  /** Presentes que o plano da conta permite. null = sem limite de plano. */
+  limite: number | null;
 }) {
   const [presentes, setPresentes] = useState(iniciais);
   const [editando, setEditando] = useState<string | null>(null);
@@ -38,6 +41,9 @@ export default function EditorPresentes({
 
   const base = `/api/painel/eventos/${eventoId}/presentes`;
   const sugestoes = TIPOS[tipo].sugestoesPresentes;
+  // O limite vale no servidor (rota de presentes); aqui ele só aparece na tela,
+  // no lugar onde o anfitrião bate nele.
+  const noLimite = limite !== null && presentes.length >= limite;
 
   async function tentar(acao: () => Promise<void>) {
     setOcupado(true);
@@ -280,12 +286,20 @@ export default function EditorPresentes({
         ))}
       </div>
 
+      {noLimite && (
+        <p className={s.aviso}>
+          A lista chegou aos {limite} presentes do seu plano. Para acrescentar outro, exclua um
+          presente ou publique esta festa num plano com lista maior.
+        </p>
+      )}
+
       {criando ? (
         formulario(criar, () => setCriando(false), "Adicionar à lista")
       ) : (
         <button
           type="button"
           className={`${s.botao} ${s.secundario}`}
+          disabled={noLimite}
           onClick={() => {
             setRascunho(VAZIO);
             setCriando(true);
@@ -296,10 +310,16 @@ export default function EditorPresentes({
         </button>
       )}
 
-      {presentes.length > 0 && sugestoes.length > 0 && !criando && (
+      {presentes.length > 0 && sugestoes.length > 0 && !criando && !noLimite && (
         <button type="button" className={s.textual} disabled={ocupado} onClick={aplicarSugestoes}>
           Acrescentar a lista sugerida para {TIPOS[tipo].rotulo.toLowerCase()}
         </button>
+      )}
+
+      {limite !== null && !noLimite && (
+        <p className={s.ajuda}>
+          {presentes.length} de {limite} presentes do seu plano.
+        </p>
       )}
     </div>
   );

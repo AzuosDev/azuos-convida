@@ -59,7 +59,14 @@ export default async function PaginaPublicar({ params }: Props) {
   const url = `${site}/${doc.slug}`;
 
   // O valor é sempre o do plano no servidor: o navegador nunca manda preço.
-  const valor = status === "rascunho" ? plano.preco : Number(doc.valor ?? plano.preco);
+  // null = a Azuos ainda não definiu o preço deste plano; a tela diz isso em
+  // vez de mostrar um número.
+  const valor =
+    status === "rascunho"
+      ? plano.preco
+      : doc.valor == null
+        ? plano.preco
+        : Number(doc.valor);
   const codigoPedido = String(doc.codigoPedido || "");
 
   return (
@@ -92,9 +99,9 @@ export default async function PaginaPublicar({ params }: Props) {
           planoResumo={plano.resumo}
           valor={valor}
           codigoPedido={codigoPedido}
-          pix={pixDoPedido(config, valor, codigoPedido)}
+          pix={pixDoPedido(config, valor ?? 0, codigoPedido)}
           mensagem={
-            codigoPedido
+            codigoPedido && valor !== null
               ? mensagemComprovante({
                   codigoPedido,
                   titulo,

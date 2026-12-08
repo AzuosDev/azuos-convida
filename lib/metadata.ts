@@ -15,7 +15,10 @@ export function metadataDoEvento(evento: EventoView | null, sufixo?: string): Me
     .filter(Boolean)
     .join(" · ");
 
+  // Convite sem foto nenhuma não vai sem imagem para o WhatsApp: cai na OG
+  // padrão da plataforma (public/og-plataforma.png).
   const foto = evento.fotos.topo || evento.fotos.meio || evento.fotos.final;
+  const imagens = [foto || "/og-plataforma.png"];
   const url = `${urlDoSite()}/${evento.slug}`;
 
   return {
@@ -29,13 +32,13 @@ export function metadataDoEvento(evento: EventoView | null, sufixo?: string): Me
       siteName: "Azuos Convida",
       title: titulo,
       description: descricao,
-      images: foto ? [foto] : [],
+      images: imagens,
     },
     twitter: {
-      card: foto ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: titulo,
       description: descricao,
-      images: foto ? [foto] : [],
+      images: imagens,
     },
   };
 }

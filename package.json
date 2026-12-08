@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --import tsx --test testes/pix.test.ts testes/chavePix.test.ts testes/recebimento.test.ts testes/mercadopago.test.ts testes/rsvp.test.ts",
+    "test": "node --import tsx --test testes/pix.test.ts testes/chavePix.test.ts testes/recebimento.test.ts testes/mercadopago.test.ts testes/rsvp.test.ts testes/planos.test.ts",
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "usuario": "tsx --env-file-if-exists=.env.local scripts/criarUsuario.ts",
     "admin": "tsx --env-file-if-exists=.env.local scripts/tornar-admin.ts",

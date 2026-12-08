@@ -145,15 +145,20 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
         ).map((p) => pagamentoPainel(p as Record<string, any>))
       : [];
 
-  // Temas: a lista é estática, mas quais deles a conta pode usar depende do plano.
+  // Limites do plano da conta. A seção Aparência precisa saber quais temas a
+  // conta pode usar; a de Presentes, de quantos presentes a lista pode ter.
   const temas = resumoDosTemas();
+  const limites =
+    aba === "aparencia" || aba === "presentes" ? await limitesDaConta(usuario.plano) : null;
   const liberados =
-    aba === "aparencia"
+    limites && aba === "aparencia"
       ? temasPermitidos(
           temas.map((x) => x.slug),
-          await limitesDaConta(usuario.plano),
+          limites,
+          String(doc.tema ?? ""),
         )
       : [];
+  const limitePresentes = limites?.presentes ?? null;
 
   const linkSecao = (chave: Seccao) => `/painel/eventos/${params.id}?aba=${chave}`;
 
@@ -240,7 +245,12 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
           {aba === "fotos" && <EditorFotos eventoId={params.id} fotos={formulario.fotos} />}
 
           {aba === "presentes" && (
-            <EditorPresentes eventoId={params.id} presentes={presentes} tipo={tipo} />
+            <EditorPresentes
+              eventoId={params.id}
+              presentes={presentes}
+              tipo={tipo}
+              limite={limitePresentes}
+            />
           )}
 
           {aba === "aparencia" && (

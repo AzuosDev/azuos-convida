@@ -2,11 +2,12 @@
 import { NextResponse } from "next/server";
 import { ErroHttp } from "@/lib/erro";
 import { executar, exigirUsuario } from "@/lib/painel";
+import { limitesDaConta, temasPermitidos } from "@/lib/planos";
 import { slugDisponivel, slugUnico, validarSlug } from "@/lib/slug";
 import { ehTipoEvento } from "@/lib/tiposEvento";
 import { normalizarEvento } from "@/lib/validacaoEvento";
 import Evento from "@/models/Evento";
-import { temaDoTipo, temas } from "@/temas";
+import { listaDeTemas, temaDoTipo, temas } from "@/temas";
 
 export async function POST(req: Request) {
   return executar(async () => {
@@ -28,7 +29,16 @@ export async function POST(req: Request) {
       slug = await slugUnico(dados.anfitrioes.join(" e "));
     }
 
+    // O tema que o assistente manda passa pelo plano aqui também: a lista do
+    // navegador já vem filtrada, mas quem decide é o servidor.
     const tema = String(corpo.tema ?? "");
+    const liberados = temasPermitidos(
+      listaDeTemas.map((t) => t.slug),
+      await limitesDaConta(usuario.plano)
+    );
+    if (tema && temas[tema] && !liberados.includes(tema))
+      throw new ErroHttp(403, "Este tema é dos planos pagos. Escolha um dos temas liberados.");
+
     const evento = await Evento.create({
       ...dados,
       slug,

@@ -7,7 +7,8 @@
 //   publicado / expirado  -> o link está no ar (ou saiu), com a validade
 //
 // Nada de valor sai daqui: o preço mostrado vem do servidor e é recalculado lá
-// a cada pedido. O texto do WhatsApp também chega pronto da API.
+// a cada pedido. O texto do WhatsApp também chega pronto da API. `valor` null é
+// preço que a Azuos ainda não definiu — a tela escreve isso e não deixa pedir.
 import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -35,7 +36,8 @@ export default function PainelPublicacao(props: {
   status: StatusTela;
   planoNome: string;
   planoResumo: string;
-  valor: number;
+  /** Preço da publicação. 0 = grátis; null = a Azuos ainda não definiu. */
+  valor: number | null;
   codigoPedido: string;
   pix: string;
   mensagem: string;
@@ -58,7 +60,10 @@ export default function PainelPublicacao(props: {
   const [erro, setErro] = useState("");
   const [copiado, setCopiado] = useState(false);
 
-  const preco = valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const semPreco = valor === null;
+  const preco = semPreco
+    ? "a definir"
+    : valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const linkCurto = props.url.replace(/^https?:\/\//, "");
   const zapAzuos = props.whatsappAzuos
     ? `https://wa.me/${props.whatsappAzuos}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ""}`
@@ -215,7 +220,7 @@ export default function PainelPublicacao(props: {
   }
 
   /* -------------------------------- rascunho ------------------------------ */
-  const travado = props.pendencias.length > 0;
+  const travado = props.pendencias.length > 0 || semPreco;
 
   return (
     <div className={s.campos}>
@@ -237,12 +242,12 @@ export default function PainelPublicacao(props: {
         </div>
         <div className={s.totalLinha}>
           <span>Valor</span>
-          <b className={s.valor}>{valor > 0 ? preco : "Grátis"}</b>
+          <b className={s.valor}>{semPreco ? "A definir" : valor > 0 ? preco : "Grátis"}</b>
         </div>
         <p className={s.ajuda}>{props.planoResumo}</p>
       </div>
 
-      {travado && (
+      {props.pendencias.length > 0 && (
         <p className={s.aviso}>
           Antes de publicar, preencha: {props.pendencias.join(", ")}.{" "}
           <a href={`/painel/eventos/${props.eventoId}`} className={s.textual}>
@@ -251,7 +256,14 @@ export default function PainelPublicacao(props: {
         </p>
       )}
 
-      {valor > 0 && (
+      {semPreco && (
+        <p className={s.aviso}>
+          O preço para publicar uma festa deste plano ainda não foi definido. Fale com a Azuos no
+          WhatsApp: a gente combina o valor e publica o seu convite.
+        </p>
+      )}
+
+      {valor !== null && valor > 0 && (
         <div className={s.campo}>
           <label htmlFor="telefone">Seu WhatsApp (é por aqui que a gente te responde)</label>
           <input
@@ -274,10 +286,14 @@ export default function PainelPublicacao(props: {
         onClick={() => chamar("solicitar")}
       >
         <Icone nome="raio" />
-        {ocupado ? "Um instante..." : valor > 0 ? `Publicar convite — ${preco}` : "Publicar convite"}
+        {ocupado
+          ? "Um instante..."
+          : valor !== null && valor > 0
+            ? `Publicar convite — ${preco}`
+            : "Publicar convite"}
       </button>
 
-      {valor > 0 && (
+      {valor !== null && valor > 0 && (
         <p className={s.ajuda}>
           Pagamento único por festa, no Pix. Publicamos em até {props.prazoHoras} horas após a
           confirmação, e o convite fica no ar até {props.diasAposEvento} dias depois da data da

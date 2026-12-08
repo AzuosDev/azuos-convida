@@ -89,10 +89,12 @@ export function diasDeValidade(expiraEm: Date | string | null | undefined) {
 export async function planoDaFesta(tipo: TipoEvento): Promise<PlanoView> {
   const planos = (await listarPlanos()).filter((p) => p.ativo);
 
+  // Preço ainda não definido entra na fila: é o plano que serve o tipo, só sem
+  // valor. Quem barra a publicação é lib/cobranca — nunca um número inventado.
   const pagos = planos
-    .filter((p) => p.preco > 0)
+    .filter((p) => p.preco === null || p.preco > 0)
     .filter((p) => p.tiposEvento.length === 0 || p.tiposEvento.includes(tipo))
-    .sort((a, b) => a.preco - b.preco);
+    .sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity));
 
   return pagos[0] ?? (await buscarPlano("gratis"));
 }
