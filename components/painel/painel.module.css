@@ -1315,3 +1315,90 @@
   border-top: 0;
   padding-top: 10px;
 }
+
+/* ---------------------------------------------------------------------------
+   Aba Recebidos: um cartão por presente informado pelo convidado.
+   --------------------------------------------------------------------------- */
+.filtrosRecebidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* O "Exportar CSV" fica na ponta, longe dos filtros. */
+.filtrosRecebidos > a {
+  margin-left: auto;
+}
+
+.recebidos {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.recebido {
+  border: 1px solid var(--az-borda);
+  border-radius: var(--az-r-lg);
+  background: var(--az-superficie);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.recebidoCancelado {
+  opacity: 0.62;
+}
+
+.recebidoTopo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recebidoNome {
+  display: block;
+  font-size: 1rem;
+}
+
+.recebidoPresente {
+  display: block;
+  color: var(--az-texto-suave);
+  font-size: 0.875rem;
+  margin-top: 2px;
+}
+
+.recebidoValor {
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+.recebidoMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--az-texto-suave);
+}
+
+.recebidoMeta code {
+  font-size: 0.75rem;
+  background: var(--az-superficie-2);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.recebidoRecado {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--az-texto);
+  border-left: 2px solid var(--az-borda);
+  padding-left: 12px;
+}
+
+.recebidoAcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { buscarEventoPublicado, situacaoDoConvite } from "@/lib/evento";
+import { buscarEventoPublicado, buscarPagamentoDoConvidado, situacaoDoConvite } from "@/lib/evento";
 import { metadataDoEvento } from "@/lib/metadata";
 import { obterTema } from "@/temas";
 import ConviteIndisponivel from "../../ConviteIndisponivel";
 
-type Props = { params: { slug: string }; searchParams: { status?: string } };
+type Props = { params: { slug: string }; searchParams: { status?: string; p?: string } };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const metadata = metadataDoEvento(await buscarEventoPublicado(params.slug), "Obrigado");
@@ -21,6 +21,10 @@ export default async function PaginaObrigado({ params, searchParams }: Props) {
     return <ConviteIndisponivel expirado={situacao === "expirado"} />;
   }
 
+  // `p` é o id do registro criado em /api/presentear — serve para mostrar o
+  // presente certo e o código que o anfitrião vai procurar no extrato.
+  const pagamento = await buscarPagamentoDoConvidado(evento.id, searchParams.p);
+
   const { Obrigado } = obterTema(evento.tema);
-  return <Obrigado evento={evento} status={searchParams.status} />;
+  return <Obrigado evento={evento} status={searchParams.status} pagamento={pagamento} />;
 }

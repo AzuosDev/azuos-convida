@@ -1,4 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { MODOS_CARTAO } from "@/lib/cartao";
+import { TIPOS_CHAVE_PIX } from "@/lib/chavePix";
 import { TIPOS_EVENTO } from "@/lib/tiposEvento";
 import { CHAVES_PLANO } from "./ConfigPlano";
 import { FORMAS_PAGAMENTO } from "./Cobranca";
@@ -23,6 +25,42 @@ const LocalSchema = new Schema(
   {
     nome: { type: String, trim: true, default: "" },
     mapa: { type: String, trim: true, default: "" },
+  },
+  { _id: false }
+);
+
+/**
+ * Recebimento por Pix: o dinheiro do presente cai direto na conta do anfitrião,
+ * sem gateway e sem taxa. A chave é guardada já no formato do BR Code
+ * (ver lib/chavePix.ts); nome e cidade entram no QR code para o convidado
+ * conferir o recebedor no app do banco antes de pagar.
+ */
+const PixSchema = new Schema(
+  {
+    chave: { type: String, trim: true, default: "" },
+    tipoChave: { type: String, enum: TIPOS_CHAVE_PIX, default: "aleatoria" },
+    /** Nome que aparece no app do banco do convidado (máx. 25 no BR Code) */
+    nomeRecebedor: { type: String, trim: true, default: "" },
+    /** Cidade do recebedor (máx. 15 no BR Code) */
+    cidade: { type: String, trim: true, default: "" },
+  },
+  { _id: false }
+);
+
+/**
+ * Cartão, opcional:
+ *   nenhum       — só Pix
+ *   link         — link de pagamento do próprio anfitrião (Mercado Pago,
+ *                  InfinitePay, PagBank...). A Azuos só manda o convidado para lá.
+ *   mercadopago  — Checkout Pro na conta do anfitrião (Fase 3; ver lib/cartao.ts)
+ */
+const CartaoSchema = new Schema(
+  {
+    modo: { type: String, enum: MODOS_CARTAO, default: "nenhum" },
+    link: { type: String, trim: true, default: "" },
+    /** Somar a taxa do cartão ao valor do presente (só no cartão) */
+    repassarTaxa: { type: Boolean, default: false },
+    taxaPercentual: { type: Number, default: 0, min: 0, max: 30 },
   },
   { _id: false }
 );
@@ -125,6 +163,10 @@ const EventoSchema = new Schema(
       ativo: { type: Boolean, default: true },
       minimo: { type: Number, default: 30, min: 1 },
     },
+
+    // ----------------------- recebimento dos presentes -----------------------
+    pix: { type: PixSchema, default: () => ({}) },
+    cartao: { type: CartaoSchema, default: () => ({}) },
   },
   { timestamps: true }
 );

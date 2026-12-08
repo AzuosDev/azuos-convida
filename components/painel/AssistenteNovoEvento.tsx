@@ -312,6 +312,15 @@ export default function AssistenteNovoEvento({ urlBase }: { urlBase: string }) {
               completa no editor quando quiser.
             </p>
 
+            <p className={s.aviso}>
+              Falta dizer <b>onde você recebe os presentes</b>: sua chave Pix fica na aba
+              Recebimento do editor, e o convite só vai para o ar depois disso. O dinheiro cai
+              direto na sua conta, sem taxa da Azuos.{" "}
+              <Link href={`/painel/eventos/${eventoId}?aba=recebimento`} className={s.textual}>
+                Configurar o recebimento
+              </Link>
+            </p>
+
             <Link href={`/painel/eventos/${eventoId}`} className={s.textual}>
               Salvar como rascunho e abrir o editor
             </Link>

@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AbaDados from "@/components/painel/AbaDados";
+import AbaRecebidos from "@/components/painel/AbaRecebidos";
+import AbaRecebimento from "@/components/painel/AbaRecebimento";
 import AcaoPublicar from "@/components/painel/AcaoPublicar";
 import Compartilhar from "@/components/painel/Compartilhar";
 import EditorFotos from "@/components/painel/EditorFotos";
@@ -12,13 +14,15 @@ import s from "@/components/painel/painel.module.css";
 import Icone, { type NomeIcone } from "@/components/plataforma/Icone";
 import { conectar } from "@/lib/db";
 import { listarNomes } from "@/lib/formato";
-import { formularioDoEvento } from "@/lib/formularioEvento";
+import { formularioDoEvento, recebimentoDoEvento } from "@/lib/formularioEvento";
 import { usuarioDaSessao } from "@/lib/painel";
 import { ROTULO_STATUS, situacaoDoEvento } from "@/lib/publicacao";
+import { pagamentoPainel } from "@/lib/recebidos";
 import { presentePainel } from "@/lib/presentes";
 import { urlDoSite } from "@/lib/site";
 import { ehTipoEvento, TIPOS } from "@/lib/tiposEvento";
 import Evento from "@/models/Evento";
+import Pagamento from "@/models/Pagamento";
 import Presente from "@/models/Presente";
 
 export const metadata: Metadata = { title: "Editar festa — Azuos Convida" };
@@ -29,6 +33,7 @@ const SECOES = [
   { chave: "dados", rotulo: "Dados da festa", curto: "Dados", icone: "lapis", grupo: "convite" },
   { chave: "fotos", rotulo: "Fotos", curto: "Fotos", icone: "foto", grupo: "convite" },
   { chave: "presentes", rotulo: "Presentes", curto: "Presentes", icone: "presente", grupo: "convite" },
+  { chave: "recebimento", rotulo: "Recebimento", curto: "Receber", icone: "pix", grupo: "convite" },
   { chave: "previa", rotulo: "Prévia do convite", curto: "Prévia", icone: "olho", grupo: "convite" },
   { chave: "convidados", rotulo: "Confirmações", curto: "Convidados", icone: "pessoas", grupo: "festa" },
   { chave: "recebidos", rotulo: "Presentes recebidos", curto: "Recebidos", icone: "grafico", grupo: "festa" },
@@ -73,6 +78,13 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
     aba === "presentes"
       ? (await Presente.find({ eventoId: params.id }).sort({ ordem: 1, createdAt: 1 }).lean()).map(
           (p) => presentePainel(p as Record<string, any>)
+        )
+      : [];
+
+  const pagamentos =
+    aba === "recebidos"
+      ? (await Pagamento.find({ eventoId: params.id }).sort({ createdAt: -1 }).limit(500).lean()).map(
+          (p) => pagamentoPainel(p as Record<string, any>)
         )
       : [];
 
@@ -168,12 +180,14 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
             <PreviaConvite eventoId={params.id} publicado={publicado} slug={String(doc.slug)} />
           )}
 
-          {aba === "recebidos" && (
-            <p className={s.vazio}>
-              Os presentes pagos aparecem aqui — com convidado, valor, método e recado — depois que
-              você conectar sua conta Mercado Pago.
-            </p>
+          {aba === "recebimento" && (
+            <AbaRecebimento
+              eventoId={params.id}
+              recebimento={recebimentoDoEvento(doc as Record<string, any>)}
+            />
           )}
+
+          {aba === "recebidos" && <AbaRecebidos eventoId={params.id} pagamentos={pagamentos} />}
 
           {aba === "convidados" && (
             <p className={s.vazio}>
@@ -244,8 +258,9 @@ const AJUDA: Record<Seccao, string> = {
   dados: "O que muda aqui aparece no convite. Nada vai para o ar antes de você publicar.",
   fotos: "Três fotos: uma no topo, uma no meio e uma no fim do convite. Todas são opcionais.",
   presentes: "Cada presente tem seu valor. O convidado escolhe, paga por Pix ou cartão e deixa um recado.",
+  recebimento: "Sua chave Pix recebe direto, sem taxa. Cartão é opcional, pelo seu link de pagamento.",
   previa: "O convite inteiro, com o tema do evento, exatamente como o convidado recebe.",
   convidados: "Quem confirmou presença e quantas pessoas vêm.",
-  recebidos: "Quem presenteou, com qual valor e qual recado.",
+  recebidos: "Quem presenteou, com qual valor e qual recado. Você confere no extrato e confirma.",
   compartilhar: "O link, o QR code e a mensagem pronta para o WhatsApp.",
 };

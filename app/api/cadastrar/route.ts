@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { conectar } from "@/lib/db";
 import { ErroHttp } from "@/lib/erro";
+import { limitarPorIp } from "@/lib/limiteTaxa";
 import { executar } from "@/lib/painel";
 import { criarHash, validarSenha } from "@/lib/senha";
 import { normalizarTelefone } from "@/lib/telefone";
@@ -9,6 +10,9 @@ import Usuario from "@/models/Usuario";
 
 export async function POST(req: Request) {
   return executar(async () => {
+    // Rota pública e de escrita: segura a criação de contas em série.
+    limitarPorIp(req, "cadastrar", { maximo: 5, segundos: 300 });
+
     const corpo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const nome = String(corpo.nome ?? "").trim().slice(0, 80);
     const email = String(corpo.email ?? "").trim().toLowerCase().slice(0, 160);

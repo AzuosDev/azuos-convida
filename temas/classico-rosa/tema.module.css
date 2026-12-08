@@ -113,10 +113,48 @@
   font-family: inherit; font-size: 16px; outline: none; resize: none;
 }
 .modal input:focus, .modal textarea:focus { border-color: var(--rosa); }
-.metodos { display: flex; gap: 8px; justify-content: center; margin: 16px 0 4px; font-size: 13px; color: #777; }
-.metodos b { border: 1px solid #eee; border-radius: 8px; padding: 4px 10px; font-weight: 500; color: #444; }
 .erro { color: #c0392b; font-size: 14px; text-align: center; margin-top: 10px; }
 .cancelar { background: none; border: none; width: 100%; margin-top: 10px; font-family: inherit; font-size: 15px; color: #888; cursor: pointer; }
+
+/* Cotas e presente esgotado */
+.card .cotas { font-size: 12px; color: #9a8f8f; text-transform: uppercase; letter-spacing: 0.3px; }
+.cardEsgotado { opacity: 0.72; }
+.cardEsgotado .img { filter: grayscale(0.6); }
+.esgotado {
+  display: block; border: 1.5px solid #e6dada; border-radius: 20px; padding: 8px;
+  font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #8d8080;
+}
+.card button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Pagamento dentro do modal */
+.textoModal { font-size: 15px; line-height: 1.5; text-align: center; margin: 10px 0 4px; color: #4a4a4a; }
+.rotuloMetodo { text-align: center; margin: 20px 0 2px; color: var(--rosa-escuro); }
+.qr {
+  display: flex; justify-content: center; padding: 16px; margin: 14px auto 6px;
+  background: #fff; border: 1.5px solid #f0cdd1; border-radius: 18px; width: fit-content;
+}
+.resumo { border-top: 1px solid #f3e4e6; margin-top: 12px; }
+.resumoLinha {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 9px 0; border-bottom: 1px solid #f3e4e6; font-size: 15px;
+}
+.resumoLinha span { color: #8a7d7d; text-transform: uppercase; font-size: 12px; letter-spacing: 0.4px; }
+.resumoLinha b { font-weight: 600; text-align: right; word-break: break-word; }
+.copiaCola {
+  display: block; margin-top: 14px; padding: 10px 12px; background: #fbf6f6;
+  border: 1px solid #f0cdd1; border-radius: 12px; font-family: ui-monospace, monospace;
+  font-size: 11px; line-height: 1.5; word-break: break-all; max-height: 92px; overflow: auto;
+  color: #5a5050;
+}
+.botaoModal {
+  display: block; width: 100%; margin-top: 10px; padding: 13px;
+  border: 1.5px solid var(--rosa); border-radius: 22px; background: #fff; color: var(--texto);
+  font-family: inherit; font-size: 15px; text-transform: uppercase; letter-spacing: 0.3px;
+  text-align: center; cursor: pointer; text-decoration: none;
+}
+.botaoModal:hover { background: #fdf3f4; }
+.botaoFim { margin-top: 12px; text-decoration: none; }
+.notaTaxa { font-size: 13px; color: #8a7d7d; text-align: center; margin-top: 10px; line-height: 1.45; }
 
 /* Página de obrigado */
 .obrigado { display: flex; flex-direction: column; justify-content: center; padding: 32px; }
@@ -124,3 +162,4 @@
 .obrigadoTexto { margin-top: 18px; }
 .obrigadoAssinatura { margin-top: 26px; font-size: 44px; }
 .obrigadoBotoes { margin-top: 30px; }
+.obrigadoResumo { max-width: 340px; margin: 24px auto 0; width: 100%; text-align: left; }

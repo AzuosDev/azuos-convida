@@ -1,6 +1,7 @@
 // Ponte entre o documento do Mongo e o formulário do painel.
 import { dataParaFormulario } from "./formato";
-import type { FormularioEvento, GrupoFamiliaForm } from "./tipos";
+import { configRecebimento } from "./recebimento";
+import type { FormularioEvento, FormularioRecebimento, GrupoFamiliaForm } from "./tipos";
 import { TIPOS, type TipoEvento } from "./tiposEvento";
 
 const grupo = (valor: any): GrupoFamiliaForm => ({
@@ -72,6 +73,25 @@ export function formularioDoEvento(doc: Record<string, any>, tipo: TipoEvento): 
     valorLivre: {
       ativo: Boolean(doc.valorLivre?.ativo),
       minimo: Number(doc.valorLivre?.minimo ?? 30),
+    },
+  };
+}
+
+/** Estado inicial da aba Recebimento. */
+export function recebimentoDoEvento(doc: Record<string, any>): FormularioRecebimento {
+  const { pix, cartao } = configRecebimento(doc);
+  return {
+    pix: {
+      chave: pix.chave,
+      tipoChave: pix.tipoChave,
+      nomeRecebedor: pix.nomeRecebedor,
+      cidade: pix.cidade,
+    },
+    cartao: {
+      modo: cartao.modo,
+      link: cartao.link,
+      repassarTaxa: cartao.repassarTaxa,
+      taxaPercentual: cartao.taxaPercentual,
     },
   };
 }

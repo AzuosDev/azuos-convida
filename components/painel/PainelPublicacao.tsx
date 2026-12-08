@@ -244,7 +244,10 @@ export default function PainelPublicacao(props: {
 
       {travado && (
         <p className={s.aviso}>
-          Antes de publicar, preencha: {props.pendencias.join(", ")}.
+          Antes de publicar, preencha: {props.pendencias.join(", ")}.{" "}
+          <a href={`/painel/eventos/${props.eventoId}`} className={s.textual}>
+            Abrir o editor da festa
+          </a>
         </p>
       )}
 

@@ -61,9 +61,21 @@ const evento = {
 
   acrescimoPercentual: 0,
   valorLivre: { ativo: true, minimo: 30 },
+
+  // Recebimento de exemplo: chave Pix aleatória (UUID) de teste, para o fluxo
+  // do convidado funcionar de ponta a ponta em desenvolvimento. O QR gerado é
+  // válido como BR Code, mas a chave não existe em banco nenhum.
+  pix: {
+    chave: "123e4567-e12b-12d1-a456-426655440000",
+    tipoChave: "aleatoria" as const,
+    nomeRecebedor: "Talita Souza",
+    cidade: "Juazeiro do Norte",
+  },
+  cartao: { modo: "nenhum" as const, link: "", repassarTaxa: false, taxaPercentual: 0 },
 };
 
-const presentes = [
+/** `cotas` divide o presente em partes; null = quantas pessoas quiserem. */
+const presentes: { nome: string; valor: number; cotas?: number }[] = [
   { nome: "Jantar romântico na lua de mel", valor: 250 },
   { nome: "Passeio de barco na lua de mel", valor: 350 },
   { nome: "Air fryer para o novo lar", valor: 450 },
@@ -71,7 +83,7 @@ const presentes = [
   { nome: "Jogo de cama casal", valor: 300 },
   { nome: "Jogo de panelas", valor: 600 },
   { nome: "Dia de spa para os noivos", valor: 500 },
-  { nome: "Cota da viagem de lua de mel", valor: 1000 },
+  { nome: "Cota da viagem de lua de mel", valor: 1000, cotas: 10 },
 ];
 
 async function main() {
@@ -91,7 +103,7 @@ async function main() {
       ordem: i,
       ativo: true,
       imagem: "",
-      cotas: null,
+      cotas: p.cotas ?? null,
     }))
   );
 

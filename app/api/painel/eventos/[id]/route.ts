@@ -7,6 +7,7 @@ import { ErroHttp } from "@/lib/erro";
 import { executar, exigirEvento } from "@/lib/painel";
 import { limitesDaConta, temasPermitidos } from "@/lib/planos";
 import { slugDisponivel, validarSlug } from "@/lib/slug";
+import { normalizarRecebimento } from "@/lib/recebimento";
 import { ehTipoEvento } from "@/lib/tiposEvento";
 import { situacaoDoEvento } from "@/lib/publicacao";
 import { normalizarEvento, validarImagem } from "@/lib/validacaoEvento";
@@ -27,7 +28,13 @@ export async function PATCH(req: Request, { params }: Contexto) {
 
     // Com pedido de pagamento aberto o convite fica travado: o que a Azuos vai
     // publicar precisa ser o que o anfitrião pediu. Cancelar o pedido libera.
-    if (situacaoDoEvento(evento) === "aguardando_pagamento")
+    // A exceção é a aba Recebimento: corrigir a chave Pix errada não muda o
+    // convite, e travar isso deixaria o anfitrião sem como receber.
+    const soRecebimento =
+      corpo.recebimento !== undefined &&
+      ["dados", "slug", "tipo", "tema", "fotos"].every((campo) => corpo[campo] === undefined);
+
+    if (!soRecebimento && situacaoDoEvento(evento) === "aguardando_pagamento")
       throw new ErroHttp(
         409,
         "Há um pedido de publicação em aberto. Cancele o pedido para voltar a editar."
@@ -64,6 +71,13 @@ export async function PATCH(req: Request, { params }: Contexto) {
         meio: validarImagem(fotos.meio),
         final: validarImagem(fotos.final),
       };
+    }
+
+    // Onde o anfitrião recebe os presentes (Pix dele e/ou link de cartão).
+    if (corpo.recebimento !== undefined) {
+      const { pix, cartao } = normalizarRecebimento(corpo.recebimento);
+      evento.set("pix", pix);
+      evento.set("cartao", cartao);
     }
 
     if (corpo.dados !== undefined) {

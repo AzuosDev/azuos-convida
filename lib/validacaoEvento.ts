@@ -3,6 +3,7 @@
 // `anfitriaoId` nem campos que o tipo de evento escolhido não usa.
 import { ErroHttp } from "./erro";
 import { dataDoFormulario } from "./formato";
+import { recebimentoPendente } from "./recebimento";
 import { temCampo, TIPOS, type TipoEvento } from "./tiposEvento";
 
 const texto = (valor: unknown, maximo: number) => String(valor ?? "").trim().slice(0, maximo);
@@ -118,12 +119,17 @@ export function pendenciasParaPublicar(evento: {
   anfitrioes?: unknown;
   data?: unknown;
   slug?: unknown;
+  pix?: unknown;
+  cartao?: unknown;
 }) {
   const faltando: string[] = [];
   if (!Array.isArray(evento.anfitrioes) || !evento.anfitrioes.length)
     faltando.push("os nomes de quem convida");
   if (!evento.data) faltando.push("a data do evento");
   if (!evento.slug) faltando.push("o endereço do convite");
+  // Sem Pix nem cartão o convite entraria no ar sem jeito de receber presente.
+  const recebimento = recebimentoPendente(evento as Record<string, any>);
+  if (recebimento) faltando.push(recebimento);
   return faltando;
 }
 

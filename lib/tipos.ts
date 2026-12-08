@@ -1,6 +1,9 @@
 // Formatos "prontos para a tela" entregues aos temas.
 // Os temas nunca falam com o Mongoose: recebem objetos simples já formatados.
+import type { ModoCartao } from "./cartao";
 import type { StatusPublicacao } from "@/models/Evento";
+import type { MetodoPagamento } from "@/models/Pagamento";
+import type { TipoChavePix } from "./chavePix";
 import type { TipoEvento } from "./tiposEvento";
 
 export type LocalView = { nome: string; mapa: string };
@@ -50,6 +53,25 @@ export type EventoView = {
   fotos: { topo: string; meio: string; final: string };
   acrescimoPercentual: number;
   valorLivre: { ativo: boolean; minimo: number };
+  /** Como este evento recebe presentes (sem expor a chave Pix) */
+  recebimento: RecebimentoView;
+  /** WhatsApp do anfitrião, só números — para o convidado avisar do presente */
+  whatsappAnfitriao: string;
+};
+
+/** O que o convite precisa saber sobre o recebimento. A chave Pix NÃO vem aqui:
+ *  ela só aparece dentro do BR Code gerado no servidor, a cada presente. */
+export type RecebimentoView = {
+  pixAtivo: boolean;
+  /** Nome que o convidado confere no app do banco antes de pagar */
+  nomeRecebedor: string;
+  cartao: {
+    ativo: boolean;
+    /** O link é de valor aberto: o convidado digita o valor lá */
+    valorAberto: boolean;
+    repassarTaxa: boolean;
+    taxaPercentual: number;
+  };
 };
 
 export type PresenteView = {
@@ -61,6 +83,21 @@ export type PresenteView = {
   valorExibido: number;
   imagem: string;
   cotas: number | null;
+  /** Cotas ainda livres. null = presente sem cotas (ilimitado) */
+  cotasRestantes: number | null;
+  /** Todas as cotas já foram tomadas: o convite mostra "Presenteado" */
+  esgotado: boolean;
+};
+
+/** Presente dado, para a página de obrigado. */
+export type PagamentoView = {
+  id: string;
+  presenteNome: string;
+  valor: number;
+  metodo: MetodoPagamento;
+  txid: string;
+  convidadoNome: string;
+  recado: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -101,6 +138,12 @@ export type FormularioEvento = {
   fotos: { topo: string; meio: string; final: string };
   acrescimoPercentual: number;
   valorLivre: { ativo: boolean; minimo: number };
+};
+
+/** Estado do formulário da aba Recebimento. */
+export type FormularioRecebimento = {
+  pix: { chave: string; tipoChave: TipoChavePix; nomeRecebedor: string; cidade: string };
+  cartao: { modo: ModoCartao; link: string; repassarTaxa: boolean; taxaPercentual: number };
 };
 
 /** Resumo de um evento na lista do painel. */
