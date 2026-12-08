@@ -4,15 +4,17 @@
  *   npm run migrar:publicacao
  *
  * O que faz, só em quem ainda não tem `statusPublicacao`:
- *   - `publicado: true`  -> statusPublicacao "publicado", com validade a
- *     partir da data da festa (cortesia: ninguém pagou pelo que já estava no ar)
+ *   - `publicado: true`  -> statusPublicacao "publicado" como cortesia (ninguém
+ *     pagou pelo que já estava no ar). A validade sai da data da festa, mas
+ *     nunca para trás: um convite que estava no ar NÃO sai do ar por causa da
+ *     migração — no pior caso ele ganha o prazo cheio contado de hoje.
  *   - `publicado: false` -> statusPublicacao "rascunho"
  *
  * É idempotente: rodar de novo não mexe em quem já foi migrado.
  */
 import { lerConfigGeral } from "@/lib/configGeral";
 import { conectar, desconectar } from "@/lib/db";
-import { calcularExpiraEm } from "@/lib/publicacao";
+import { calcularExpiraEm, sincronizarEspelho } from "@/lib/publicacao";
 import Evento from "@/models/Evento";
 
 async function main() {
@@ -33,7 +35,10 @@ async function main() {
     if (evento.publicado) {
       evento.statusPublicacao = "publicado";
       evento.publicadoEm = evento.publicadoEm ?? (evento.createdAt as Date) ?? new Date();
-      evento.expiraEm = evento.expiraEm ?? calcularExpiraEm(evento.data, config.diasAposEvento);
+      const pelaFesta = calcularExpiraEm(evento.data, config.diasAposEvento);
+      const deHoje = calcularExpiraEm(new Date(), config.diasAposEvento);
+      evento.expiraEm =
+        evento.expiraEm ?? (pelaFesta > deHoje ? pelaFesta : deHoje);
       evento.formaPagamento = evento.formaPagamento ?? "cortesia";
       evento.valor = Number(evento.valor ?? 0);
       publicados++;
@@ -41,6 +46,8 @@ async function main() {
       evento.statusPublicacao = "rascunho";
       rascunhos++;
     }
+    // `publicado` é só o espelho de quem está no ar: deixa os dois de acordo.
+    sincronizarEspelho(evento);
     await evento.save();
   }
 
