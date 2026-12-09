@@ -283,3 +283,32 @@ Leia a "Regra permanente" no topo do PROMPTS.md antes de escrever uma linha.
    validar em produção — incluindo abrir um convite publicado no celular e
    conferir que a aparência é a mesma do protótipo aprovado.
 ```
+
+---
+
+## Fase 8 — Baixar o convite em imagem e PDF
+
+```
+Leia a "Regra permanente" no topo do PROMPTS.md antes de escrever uma linha.
+
+O anfitrião precisa de um arquivo do convite — para mandar no grupo da família,
+imprimir ou guardar. Hoje o convite só existe como link.
+
+1. A exportação roda no navegador, em cima do convite de verdade: um iframe
+   oculto de 480px carrega `/previa/<id>` (a mesma página da seção Prévia) e o
+   `<main>` dele vira PNG com `html-to-image`; o PDF é esse PNG numa página só,
+   do tamanho exato do convite, com `jspdf`. Nada de Chromium na Vercel e
+   nenhuma segunda versão do layout para sair do lugar.
+2. Os dois botões entram na seção **Compartilhar** que já existe, como bloco
+   depois do QR code, separado por `separa` — é lá que mora o assunto "mandar o
+   convite". Nenhuma seção nova no array `SECOES`, nenhuma página solta.
+3. Foto hospedada no Vercel Blob sai em branco quando o canvas a trata como
+   externa: antes de capturar, troque o `src` das imagens de outro domínio por
+   `/api/painel/imagem?u=<url>` — rota autenticada, que só aceita host do Blob e
+   devolve os bytes a partir do nosso domínio.
+4. Enquanto gera, o botão mostra "Gerando…" e fica desabilitado; o que falhar
+   vira mensagem no padrão `erro` do painel, sem derrubar a página.
+5. Nome do arquivo: `convite-<slug>.png` e `convite-<slug>.pdf`.
+6. `html-to-image` e `jspdf` entram por `import()` dentro do clique: o bundle do
+   painel não cresce para quem nunca exporta.
+```

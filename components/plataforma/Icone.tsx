@@ -34,6 +34,7 @@ export type NomeIcone =
   | "lapis"
   | "lixo"
   | "copiar"
+  | "baixar"
   | "casa"
   | "taca"
   | "pix";
@@ -182,6 +183,13 @@ const DESENHOS: Record<NomeIcone, ReactNode> = {
     <>
       <path d="M4.8 6.8h14.4M9.5 6.8V5.2c0-.7.6-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2v1.6" />
       <path d="M6.6 6.8 7.4 19c0 .8.7 1.4 1.5 1.4h6.2c.8 0 1.5-.6 1.5-1.4l.8-12.2" />
+    </>
+  ),
+  baixar: (
+    <>
+      <path d="M12 4v10.5" />
+      <path d="m7.8 10.6 4.2 4.2 4.2-4.2" />
+      <path d="M5 19h14" />
     </>
   ),
   copiar: (

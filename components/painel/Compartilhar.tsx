@@ -1,8 +1,10 @@
 "use client";
-// Seção Compartilhar: o link do convite, copiar, mandar no WhatsApp e o QR code.
+// Seção Compartilhar: o link do convite, copiar, mandar no WhatsApp, o QR code e
+// o convite em arquivo (PNG/PDF).
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import Icone from "@/components/plataforma/Icone";
+import BaixarConvite from "./BaixarConvite";
 import s from "./painel.module.css";
 
 export default function Compartilhar({
@@ -10,11 +12,13 @@ export default function Compartilhar({
   url,
   publicado,
   nomes,
+  slug,
 }: {
   eventoId: string;
   url: string;
   publicado: boolean;
   nomes: string;
+  slug: string;
 }) {
   const [copiado, setCopiado] = useState(false);
 
@@ -80,6 +84,10 @@ export default function Compartilhar({
           <QRCodeSVG value={url} size={190} fgColor="#160e26" bgColor="#ffffff" level="M" />
         </div>
       </div>
+
+      <hr className={s.separa} />
+
+      <BaixarConvite eventoId={eventoId} slug={slug} />
     </div>
   );
 }

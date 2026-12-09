@@ -20,6 +20,8 @@
     "@fontsource/poppins": "^5.3.1",
     "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
+    "html-to-image": "^1.11.13",
+    "jspdf": "^4.2.1",
     "mongoose": "^9.13.2",
     "next": "^14.2.35",
     "next-auth": "^5.0.0-beta.32",

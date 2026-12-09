@@ -1320,6 +1320,20 @@
   background: #fff;
 }
 
+/* Quadro da exportação: o convite precisa existir na página para virar imagem,
+   mas não aparece para ninguém. `display: none` não serve — sem layout o
+   convite sairia sem altura. */
+.quadroExportar {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 480px;
+  height: 640px;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Recado flutuante das ações do topo (ex: o que falta para publicar). */
 .recadoFlutuante {
   position: fixed;

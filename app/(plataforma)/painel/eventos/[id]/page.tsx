@@ -298,6 +298,7 @@ export default async function PaginaEvento({ params, searchParams }: Props) {
               url={`${site}/${doc.slug}`}
               publicado={publicado}
               nomes={nomes}
+              slug={doc.slug}
             />
           )}
         </main>
