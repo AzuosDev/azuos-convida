@@ -6,6 +6,9 @@
 // aquele DOM. Não existe uma segunda versão do layout para sair do lugar
 // quando um tema mudar, e nada da plataforma entra no arquivo.
 //
+// No PDF os botões continuam clicáveis: o desenho é uma imagem, mas por cima
+// dela vão as áreas de link, medidas no próprio convite.
+//
 // As duas bibliotecas pesadas entram por import() dentro do clique: quem nunca
 // exporta não baixa nenhuma delas.
 import { useRef, useState } from "react";
@@ -41,7 +44,9 @@ export default function BaixarConvite({ eventoId, slug }: { eventoId: string; sl
       });
 
       const arquivo =
-        formato === "png" ? await comoArquivo(png) : await paraPdf(png, papel.scrollHeight);
+        formato === "png"
+          ? await comoArquivo(png)
+          : await paraPdf(png, papel.scrollHeight, areasClicaveis(papel, documento, slug));
       baixar(arquivo, `convite-${slug}.${formato}`);
     } catch (e) {
       setErro(
@@ -60,8 +65,8 @@ export default function BaixarConvite({ eventoId, slug }: { eventoId: string; sl
         <p className={s.secaoTitulo}>Convite em arquivo</p>
         <p className={s.ajuda}>
           O mesmo convite que está no ar, em imagem ou PDF, para mandar no grupo da família,
-          imprimir ou guardar. Os botões do convite só funcionam no link — no arquivo eles
-          aparecem como parte do desenho.
+          imprimir ou guardar. No PDF os botões continuam clicáveis; na imagem eles são só
+          desenho.
         </p>
       </div>
 
@@ -164,9 +169,54 @@ function corDoPapel(documento: Document) {
   return cor && cor !== "rgba(0, 0, 0, 0)" ? cor : "#ffffff";
 }
 
+/** Onde cada botão está no desenho e para onde ele leva. Medida no convite
+ *  aberto, em pixels a partir do canto de cima do papel — as mesmas unidades
+ *  com que a imagem entra na página do PDF. */
+type Area = { x: number; y: number; largura: number; altura: number; url: string };
+
+function areasClicaveis(papel: HTMLElement, documento: Document, slug: string): Area[] {
+  const papelRect = papel.getBoundingClientRect();
+  const areas: Area[] = [];
+
+  function anotar(elemento: Element, url: string) {
+    const r = elemento.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    areas.push({
+      x: r.left - papelRect.left,
+      y: r.top - papelRect.top,
+      largura: r.width,
+      altura: r.height,
+      url,
+    });
+  }
+
+  for (const link of Array.from(papel.querySelectorAll("a[href]"))) {
+    const destino = link.getAttribute("href") ?? "";
+    if (!destino || destino.startsWith("#")) continue;
+    try {
+      const alvo = new URL(destino, documento.baseURI);
+      if (alvo.protocol === "javascript:") continue;
+      anotar(link, alvo.href);
+    } catch {
+      // Endereço que nem o navegador resolve não vira área clicável.
+    }
+  }
+
+  // Confirmar presença abre um formulário — isso não existe dentro de um
+  // arquivo. No PDF o botão leva ao convite publicado, onde ele abre.
+  try {
+    const convite = new URL(`/${slug}`, documento.baseURI).href;
+    for (const botao of Array.from(papel.querySelectorAll("button"))) anotar(botao, convite);
+  } catch {
+    // Sem endereço do convite, o botão sai só como desenho.
+  }
+
+  return areas;
+}
+
 /** O PNG vira uma página só, do tamanho exato do convite — como um convite
  *  impresso em tira, não um A4 cortado no meio. */
-async function paraPdf(png: string, alturaCss: number) {
+async function paraPdf(png: string, alturaCss: number, areas: Area[]) {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({
     unit: "px",
@@ -175,6 +225,7 @@ async function paraPdf(png: string, alturaCss: number) {
     compress: true,
   });
   pdf.addImage(png, "PNG", 0, 0, LARGURA, alturaCss);
+  for (const area of areas) pdf.link(area.x, area.y, area.largura, area.altura, { url: area.url });
   return pdf.output("blob");
 }
 
