@@ -6,6 +6,7 @@ import { variaveisDoTema } from "./estilo";
 import "./fontes";
 import Foto from "./Foto";
 import FormularioRsvp from "./FormularioRsvp";
+import Monograma from "./Monograma";
 import Ornamento from "./Ornamento";
 import s from "./tema.module.css";
 
@@ -26,6 +27,9 @@ export default function Convite({
   const temAbertura = Boolean(evento.versiculo || evento.bencao || temFamilia);
   const [primeiro, segundo] = evento.anfitrioes;
   const caixa = tema.estiloNome === "caixa";
+  // No monograma ornamentado as iniciais saem da foto e entram no papel,
+  // acima dos nomes — o arranjo do convite impresso.
+  const monogramaNoPapel = tema.monograma === "ornamentado";
 
   // Detalhe que só alguns tipos usam (idade, nome do bebê, curso/instituição)
   const detalhe = [
@@ -45,7 +49,7 @@ export default function Convite({
     <main className={s.convite} style={variaveisDoTema(tema)}>
       {temCapaFoto && (
         <Foto src={evento.fotos.topo} fade="baixo">
-          {evento.iniciais && (
+          {evento.iniciais && !monogramaNoPapel && (
             <div className={s.monograma}>
               <span className={s.primeira}>{evento.iniciais[0]}</span>
               {evento.iniciais.slice(1)}
@@ -81,7 +85,12 @@ export default function Convite({
       )}
 
       <section className={`${s.secao} ${s.secaoNomes} ${temCapaFoto ? "" : s.capa}`}>
-        {!temCapaFoto && evento.iniciais && <span className={s.capaSelo}>{evento.iniciais}</span>}
+        {monogramaNoPapel && evento.iniciais ? (
+          <Monograma iniciais={evento.iniciais} />
+        ) : (
+          !temCapaFoto &&
+          evento.iniciais && <span className={s.capaSelo}>{evento.iniciais}</span>
+        )}
         <h1 className={`${s.nomes} ${CLASSE_NOME[tema.estiloNome]}`}>
           {segundo ? (
             <>

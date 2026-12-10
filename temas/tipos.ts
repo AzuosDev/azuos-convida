@@ -36,6 +36,12 @@ export type Fontes = {
   corpo: string;
   /** Nomes, data e assinatura — a fonte que dá o tom da festa */
   destaque: string;
+  /** Só o monograma, quando ele não usa a fonte de destaque (ex: serifada
+   *  alta sobre nomes manuscritos). Sem valor, o monograma usa `destaque`. */
+  monograma?: string;
+  /** Peso da fonte de destaque. Sem valor: 400. Scripts mais encorpados
+   *  (Dancing Script) pedem 600/700; as finas (Great Vibes) só têm 400. */
+  pesoDestaque?: number;
 };
 
 /**
@@ -49,6 +55,15 @@ export type EstiloNome = "manuscrita" | "grande" | "caixa";
 /** Enfeite que separa as seções quando não há foto para separá-las. */
 export type Ornamento = "filete" | "losango" | "folha" | "ponto" | "nenhum";
 
+/**
+ * Como as iniciais aparecem:
+ *   simples     — sobre a foto de capa, na fonte de destaque (padrão)
+ *   ornamentado — no papel, acima dos nomes: iniciais com "&" no meio,
+ *                 volutas dos dois lados e coração embaixo, como num convite
+ *                 impresso. Nesse estilo a capa não recebe monograma.
+ */
+export type EstiloMonograma = "simples" | "ornamentado";
+
 export type DefinicaoTema = {
   slug: string;
   nome: string;
@@ -59,6 +74,14 @@ export type DefinicaoTema = {
   fontes: Fontes;
   estiloNome: EstiloNome;
   ornamento: Ornamento;
+  /** Estilo do monograma. Sem valor: "simples". */
+  monograma?: EstiloMonograma;
+  /** Proporção das fotos do convite, no formato de `aspect-ratio`.
+   *  Sem valor: "4 / 5" (retrato), a proporção de sempre. */
+  proporcaoFoto?: string;
+  /** Multiplica o corpo dos nomes. Sem valor: 1. Serve para a fonte de
+   *  destaque larga não estourar a linha num nome comprido. */
+  escalaNome?: number;
   /** Papel escuro: muda o esquema de cor da página e o peso das sombras */
   escuro?: boolean;
 };

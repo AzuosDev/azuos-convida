@@ -8,6 +8,7 @@
 import { classicoRosa } from "./classico-rosa";
 import { confete } from "./confete";
 import { cremeSereno } from "./creme-sereno";
+import { dourado } from "./dourado";
 import { minimal } from "./minimal";
 import { noite } from "./noite";
 import { salvia } from "./salvia";
@@ -16,7 +17,7 @@ import type { TipoEvento } from "@/lib/tiposEvento";
 
 export const TEMA_PADRAO = "classico-rosa";
 
-const REGISTRADOS = [classicoRosa, cremeSereno, salvia, confete, noite, minimal];
+const REGISTRADOS = [classicoRosa, dourado, cremeSereno, salvia, confete, noite, minimal];
 
 export const temas: Record<string, Tema> = Object.fromEntries(
   REGISTRADOS.map((tema) => [tema.slug, tema]),

@@ -17,6 +17,10 @@ export function variaveisDoTema(tema: DefinicaoTema): CSSProperties {
     "--t-capa": paleta.capa,
     "--t-fonte": fontes.corpo,
     "--t-fonte-destaque": fontes.destaque,
+    "--t-fonte-monograma": fontes.monograma ?? fontes.destaque,
+    "--t-peso-destaque": fontes.pesoDestaque ?? 400,
+    "--t-escala-nome": tema.escalaNome ?? 1,
+    "--t-proporcao-foto": tema.proporcaoFoto ?? "4 / 5",
     "--t-erro": escuro ? "#f08a84" : "#c0392b",
     // A folha sobre a mesa, no desktop: num papel escuro a sombra some, então
     // o relevo vem de um fio de luz na borda.
