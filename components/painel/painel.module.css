@@ -1068,6 +1068,9 @@
   background: var(--az-superficie);
   border-top: 1px solid var(--az-borda);
 }
+/* Fora do slot de foto a barra vem sem respiro proprio: o formulario ja
+   tem o dele. */
+.slotBarraSolta { padding: 0; }
 .slotRotulo { font-size: 13px; color: var(--az-texto-corpo); font-weight: 500; }
 .arquivo { display: none; }
 .escolher {
@@ -1085,39 +1088,89 @@
 
 /* =============================== presentes ================================= */
 
-.presentes { display: grid; gap: 10px; }
+/* A lista e uma grade de cards: a foto aparece no mesmo corte 4/3 do cartao
+   do convite, entao o anfitriao ve aqui o que o convidado vai ver. */
+.presentes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+/* Nome comprido nao alarga a coluna. */
+.presentes > * { min-width: 0; }
+
+/* O card em edicao sai da grade e toma a linha inteira: o formulario nao cabe
+   numa coluna de 190px. Em tela estreita o formulario desce para baixo dele. */
+.presenteEditando {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.presenteEditando .presente { width: min(190px, 100%); flex: none; }
+/* O formulario fica ao lado do card quando cabe e desce quando nao cabe, sem
+   nunca empurrar a grade para fora da tela. */
+.presenteEditando .grupo { flex: 1 1 250px; min-width: 0; }
 
 .presente {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 13px;
+  flex-direction: column;
   border-radius: var(--az-r-lg);
   background: var(--az-superficie);
-  padding: 13px 15px;
+  overflow: hidden;
   box-shadow: var(--az-sombra-1), inset 0 0 0 1px var(--az-borda);
   transition: box-shadow 0.2s;
 }
 .presente:hover { box-shadow: var(--az-sombra-2), inset 0 0 0 1px var(--az-borda-forte); }
 .presenteInativo { opacity: 0.55; }
-.presenteCorpo { flex: 1; min-width: 0; }
-.presenteNome { font-size: 14.5px; line-height: 1.35; color: var(--az-texto); font-weight: 500; }
-.presenteValor { font-size: 12.5px; color: var(--az-texto-suave); margin-top: 2px; }
-.presenteBotoes { display: flex; flex-direction: column; gap: 4px; }
-.mover {
-  width: 28px;
-  height: 24px;
-  border: 0;
+
+.presenteFoto,
+.presenteSemFoto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
   background: var(--az-superficie-2);
-  box-shadow: inset 0 0 0 1px var(--az-borda);
+}
+.presenteSemFoto {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  color: var(--az-borda-forte);
+}
+
+.presenteCorpo { flex: 1; min-width: 0; padding: 11px 13px 12px; }
+.presenteNome {
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--az-texto);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.presenteValor { font-size: 12.5px; color: var(--az-texto-suave); margin-top: 2px; }
+
+/* Reordenar fica sobre a foto: num card nao sobra lateral para a coluna de
+   setas que a lista tinha. */
+.presenteBotoes { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+.mover {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--az-superficie);
+  box-shadow: var(--az-sombra-1), inset 0 0 0 1px var(--az-borda);
   border-radius: 8px;
   color: var(--az-primaria);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   cursor: pointer;
 }
 .mover:hover:not(:disabled) { background: var(--az-cena); }
 .mover:disabled { opacity: 0.3; cursor: default; }
-.presenteAcoes { display: flex; gap: 14px; margin-top: 7px; }
+.presenteAcoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 9px; }
 .presenteAcoes button {
   background: none;
   border: none;

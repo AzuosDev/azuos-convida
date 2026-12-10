@@ -1,10 +1,13 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 // Lista de presentes: criar, editar, ativar/desativar, reordenar e excluir.
+// Em grade de cards, com a foto no mesmo corte 4/3 do cartao do convite —
+// assim o anfitriao confere aqui o que o convidado vai ver.
 import { useState } from "react";
 import { mensagemErro, pedirJson } from "@/lib/clienteApi";
 import { brl } from "@/lib/formato";
 import { enviarFoto } from "@/lib/imagem";
+import Icone from "@/components/plataforma/Icone";
 import type { PresentePainel } from "@/lib/tipos";
 import { TIPOS, type TipoEvento } from "@/lib/tiposEvento";
 import s from "./painel.module.css";
@@ -163,7 +166,7 @@ export default function EditorPresentes({
             />
           </div>
         </div>
-        <div className={s.slotBarra} style={{ padding: 0 }}>
+        <div className={`${s.slotBarra} ${s.slotBarraSolta}`}>
           <span className={s.slotRotulo}>{rascunho.imagem ? "Foto escolhida" : "Sem foto"}</span>
           <label className={s.escolher}>
             {rascunho.imagem ? "Trocar foto" : "Enviar foto"}
@@ -218,24 +221,32 @@ export default function EditorPresentes({
 
       <div className={s.presentes}>
         {presentes.map((presente, indice) => (
-          <div key={presente.id}>
+          <div key={presente.id} className={editando === presente.id ? s.presenteEditando : undefined}>
             <div className={`${s.presente} ${presente.ativo ? "" : s.presenteInativo}`}>
+              {presente.imagem ? (
+                <img className={s.presenteFoto} src={presente.imagem} alt="" />
+              ) : (
+                <div className={s.presenteSemFoto}>
+                  <Icone nome="presente" />
+                </div>
+              )}
+
               <div className={s.presenteBotoes}>
                 <button
                   className={s.mover}
-                  title="Subir"
+                  title="Mover para trás"
                   disabled={indice === 0 || ocupado}
                   onClick={() => mover(indice, -1)}
                 >
-                  ↑
+                  <Icone nome="esquerda" />
                 </button>
                 <button
                   className={s.mover}
-                  title="Descer"
+                  title="Mover para frente"
                   disabled={indice === presentes.length - 1 || ocupado}
                   onClick={() => mover(indice, 1)}
                 >
-                  ↓
+                  <Icone nome="direita" />
                 </button>
               </div>
 
@@ -264,16 +275,6 @@ export default function EditorPresentes({
                   </button>
                 </div>
               </div>
-
-              {presente.imagem && (
-                <img
-                  src={presente.imagem}
-                  alt=""
-                  width={48}
-                  height={48}
-                  style={{ borderRadius: 8, objectFit: "cover", flex: "none" }}
-                />
-              )}
             </div>
 
             {editando === presente.id &&
