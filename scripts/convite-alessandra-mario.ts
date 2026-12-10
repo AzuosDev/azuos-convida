@@ -13,6 +13,7 @@
 import { conectar, desconectar } from "@/lib/db";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
+import { TIPOS } from "@/lib/tiposEvento";
 
 const SLUG = "alessandra-e-mario";
 const PUBLICAR = false;
@@ -88,6 +89,19 @@ const evento = {
   cartao: { modo: "nenhum" as const, link: "", repassarTaxa: false, taxaPercentual: 0 },
 };
 
+/** A foto de cada presente vem da sugestão de mesmo nome em `lib/tiposEvento`
+ *  — a mesma que o anfitrião vê ao montar a lista pelo painel. Assim não há
+ *  uma segunda lista de fotos para sair do lugar. */
+const FOTOS = new Map(
+  Object.values(TIPOS).flatMap((t) => t.sugestoesPresentes.map((s) => [s.nome, s.imagem] as const)),
+);
+
+function fotoDe(nome: string) {
+  const imagem = FOTOS.get(nome);
+  if (!imagem) throw new Error(`Sem sugestão com foto para "${nome}" em lib/tiposEvento.ts.`);
+  return imagem;
+}
+
 /** Nenhum presente abaixo de R$ 200, como a cliente pediu. */
 const presentes: { nome: string; valor: number; cotas?: number }[] = [
   { nome: "Cota da viagem de lua de mel", valor: 1000, cotas: 10 },
@@ -120,7 +134,7 @@ async function main() {
       eventoId: doc._id,
       ordem: i,
       ativo: true,
-      imagem: "",
+      imagem: fotoDe(p.nome),
       cotas: p.cotas ?? null,
     }))
   );
