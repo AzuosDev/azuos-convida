@@ -32,7 +32,7 @@ export type SugestaoPresente = { nome: string; valor: number; imagem: string };
  * proporção do cartão de presente do convite. São fotos de uso livre
  * (licença Pexels): o anfitrião troca por outra no editor quando quiser.
  */
-const foto = (id: number) =>
+export const foto = (id: number) =>
   `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg` +
   "?auto=compress&cs=tinysrgb&fit=crop&w=600&h=450";
 

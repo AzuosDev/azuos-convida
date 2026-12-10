@@ -13,7 +13,7 @@
 import { conectar, desconectar } from "@/lib/db";
 import Evento from "@/models/Evento";
 import Presente from "@/models/Presente";
-import { TIPOS } from "@/lib/tiposEvento";
+import { TIPOS, foto } from "@/lib/tiposEvento";
 
 const SLUG = "alessandra-e-mario";
 const PUBLICAR = false;
@@ -102,12 +102,22 @@ function fotoDe(nome: string) {
   return imagem;
 }
 
-/** Nenhum presente abaixo de R$ 200, como a cliente pediu. */
-const presentes: { nome: string; valor: number; cotas?: number }[] = [
+/** Nenhum presente abaixo de R$ 200, como a cliente pediu.
+ *
+ *  Primeiro os dois da lua de mel, depois a casa em ordem de valor. Quem traz
+ *  `imagem` é presente que ainda não existe como sugestão da plataforma: a
+ *  foto fica aqui para a lista sugerida de casamento continuar como está. */
+const presentes: { nome: string; valor: number; cotas?: number; imagem?: string }[] = [
   { nome: "Cota da viagem de lua de mel", valor: 1000, cotas: 10 },
   { nome: "Jantar romântico na lua de mel", valor: 250 },
   { nome: "Geladeira nova", valor: 2500 },
+  { nome: "Smart TV para a sala", valor: 1000, imagem: foto(3423817) },
+  { nome: "Aspirador de pó robô", valor: 900, imagem: foto(7641488) },
+  { nome: "Fogão de cinco bocas", valor: 800, imagem: foto(25852330) },
+  { nome: "Colchão de casal", valor: 750, imagem: foto(7598137) },
+  { nome: "Conjunto de mesa e cadeiras", valor: 750, imagem: foto(4119832) },
   { nome: "Micro-ondas", valor: 700 },
+  { nome: "Cafeteira expresso", valor: 700, imagem: foto(7162906) },
   { nome: "Jogo de panelas", valor: 600 },
   { nome: "Dia de spa para os noivos", valor: 500 },
   { nome: "Air fryer para o novo lar", valor: 450 },
@@ -134,7 +144,7 @@ async function main() {
       eventoId: doc._id,
       ordem: i,
       ativo: true,
-      imagem: fotoDe(p.nome),
+      imagem: p.imagem ?? fotoDe(p.nome),
       cotas: p.cotas ?? null,
     }))
   );
