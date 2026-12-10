@@ -25,7 +25,16 @@ export type CampoExtra =
   | "instituicao"
   | "localSecundario";
 
-export type SugestaoPresente = { nome: string; valor: number };
+export type SugestaoPresente = { nome: string; valor: number; imagem: string };
+
+/**
+ * Foto da sugestão, servida pelo CDN do Pexels já cortada em 4:3 — a mesma
+ * proporção do cartão de presente do convite. São fotos de uso livre
+ * (licença Pexels): o anfitrião troca por outra no editor quando quiser.
+ */
+const foto = (id: number) =>
+  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg` +
+  "?auto=compress&cs=tinysrgb&fit=crop&w=600&h=450";
 
 type DefinicaoTipo = {
   rotulo: string;
@@ -71,14 +80,46 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
     },
     rotulosFamilia: ["Pais da noiva", "Pais do noivo"],
     sugestoesPresentes: [
-      { nome: "Cota da viagem de lua de mel", valor: 1000 },
-      { nome: "Jantar romântico na lua de mel", valor: 250 },
-      { nome: "Jogo de panelas", valor: 600 },
-      { nome: "Jogo de cama casal", valor: 300 },
-      { nome: "Air fryer para o novo lar", valor: 450 },
-      { nome: "Geladeira nova", valor: 2500 },
-      { nome: "Dia de spa para os noivos", valor: 500 },
-      { nome: "Café da manhã especial", valor: 120 },
+      {
+        nome: "Cota da viagem de lua de mel",
+        valor: 1000,
+        imagem: foto(31526466),
+      },
+      {
+        nome: "Jantar romântico na lua de mel",
+        valor: 250,
+        imagem: foto(6715103),
+      },
+      {
+        nome: "Jogo de panelas",
+        valor: 600,
+        imagem: foto(31110049),
+      },
+      {
+        nome: "Jogo de cama casal",
+        valor: 300,
+        imagem: foto(8089268),
+      },
+      {
+        nome: "Air fryer para o novo lar",
+        valor: 450,
+        imagem: foto(35285814),
+      },
+      {
+        nome: "Geladeira nova",
+        valor: 2500,
+        imagem: foto(6508345),
+      },
+      {
+        nome: "Dia de spa para os noivos",
+        valor: 500,
+        imagem: foto(19641818),
+      },
+      {
+        nome: "Café da manhã especial",
+        valor: 120,
+        imagem: foto(11061259),
+      },
     ],
   },
   aniversario: {
@@ -97,13 +138,41 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
     },
     rotulosFamilia: ["Família", "Família"],
     sugestoesPresentes: [
-      { nome: "Cota da festa", valor: 100 },
-      { nome: "Bolo e doces", valor: 250 },
-      { nome: "Decoração da festa", valor: 400 },
-      { nome: "Fotógrafo do evento", valor: 600 },
-      { nome: "Som e iluminação", valor: 500 },
-      { nome: "Presente surpresa", valor: 150 },
-      { nome: "Jantar de comemoração", valor: 300 },
+      {
+        nome: "Cota da festa",
+        valor: 100,
+        imagem: foto(7826333),
+      },
+      {
+        nome: "Bolo e doces",
+        valor: 250,
+        imagem: foto(15211704),
+      },
+      {
+        nome: "Decoração da festa",
+        valor: 400,
+        imagem: foto(31972320),
+      },
+      {
+        nome: "Fotógrafo do evento",
+        valor: 600,
+        imagem: foto(39283772),
+      },
+      {
+        nome: "Som e iluminação",
+        valor: 500,
+        imagem: foto(19133822),
+      },
+      {
+        nome: "Presente surpresa",
+        valor: 150,
+        imagem: foto(5872362),
+      },
+      {
+        nome: "Jantar de comemoração",
+        valor: 300,
+        imagem: foto(8775179),
+      },
     ],
   },
   "cha-de-bebe": {
@@ -122,14 +191,46 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
     },
     rotulosFamilia: ["Avós maternos", "Avós paternos"],
     sugestoesPresentes: [
-      { nome: "Pacote de fraldas", valor: 90 },
-      { nome: "Kit de higiene do bebê", valor: 150 },
-      { nome: "Banheira com suporte", valor: 300 },
-      { nome: "Carrinho de bebê", valor: 1200 },
-      { nome: "Berço", valor: 900 },
-      { nome: "Cadeirinha para o carro", valor: 700 },
-      { nome: "Enxoval do quarto", valor: 400 },
-      { nome: "Mamadeiras e esterilizador", valor: 200 },
+      {
+        nome: "Pacote de fraldas",
+        valor: 90,
+        imagem: foto(16708551),
+      },
+      {
+        nome: "Kit de higiene do bebê",
+        valor: 150,
+        imagem: foto(4202924),
+      },
+      {
+        nome: "Banheira com suporte",
+        valor: 300,
+        imagem: foto(914253),
+      },
+      {
+        nome: "Carrinho de bebê",
+        valor: 1200,
+        imagem: foto(15501373),
+      },
+      {
+        nome: "Berço",
+        valor: 900,
+        imagem: foto(37185810),
+      },
+      {
+        nome: "Cadeirinha para o carro",
+        valor: 700,
+        imagem: foto(36552331),
+      },
+      {
+        nome: "Enxoval do quarto",
+        valor: 400,
+        imagem: foto(39828929),
+      },
+      {
+        nome: "Mamadeiras e esterilizador",
+        valor: 200,
+        imagem: foto(40094744),
+      },
     ],
   },
   "cha-de-panela": {
@@ -148,14 +249,46 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
     },
     rotulosFamilia: ["Família", "Família"],
     sugestoesPresentes: [
-      { nome: "Jogo de panelas", valor: 600 },
-      { nome: "Liquidificador", valor: 250 },
-      { nome: "Air fryer", valor: 450 },
-      { nome: "Jogo de toalhas", valor: 180 },
-      { nome: "Jogo de jantar", valor: 350 },
-      { nome: "Micro-ondas", valor: 700 },
-      { nome: "Kit de utensílios de cozinha", valor: 150 },
-      { nome: "Aspirador de pó", valor: 500 },
+      {
+        nome: "Jogo de panelas",
+        valor: 600,
+        imagem: foto(31110049),
+      },
+      {
+        nome: "Liquidificador",
+        valor: 250,
+        imagem: foto(7936983),
+      },
+      {
+        nome: "Air fryer",
+        valor: 450,
+        imagem: foto(35285814),
+      },
+      {
+        nome: "Jogo de toalhas",
+        valor: 180,
+        imagem: foto(45980),
+      },
+      {
+        nome: "Jogo de jantar",
+        valor: 350,
+        imagem: foto(3847465),
+      },
+      {
+        nome: "Micro-ondas",
+        valor: 700,
+        imagem: foto(29149068),
+      },
+      {
+        nome: "Kit de utensílios de cozinha",
+        valor: 150,
+        imagem: foto(39557101),
+      },
+      {
+        nome: "Aspirador de pó",
+        valor: 500,
+        imagem: foto(9462148),
+      },
     ],
   },
   formatura: {
@@ -175,12 +308,36 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
     },
     rotulosFamilia: ["Família", "Família"],
     sugestoesPresentes: [
-      { nome: "Cota da festa de formatura", valor: 200 },
-      { nome: "Notebook para o trabalho", valor: 3000 },
-      { nome: "Curso de especialização", valor: 800 },
-      { nome: "Viagem de comemoração", valor: 1500 },
-      { nome: "Jantar com a turma", valor: 250 },
-      { nome: "Kit profissional", valor: 400 },
+      {
+        nome: "Cota da festa de formatura",
+        valor: 200,
+        imagem: foto(8106631),
+      },
+      {
+        nome: "Notebook para o trabalho",
+        valor: 3000,
+        imagem: foto(6611936),
+      },
+      {
+        nome: "Curso de especialização",
+        valor: 800,
+        imagem: foto(5408854),
+      },
+      {
+        nome: "Viagem de comemoração",
+        valor: 1500,
+        imagem: foto(6726195),
+      },
+      {
+        nome: "Jantar com a turma",
+        valor: 250,
+        imagem: foto(6955644),
+      },
+      {
+        nome: "Kit profissional",
+        valor: 400,
+        imagem: foto(17202976),
+      },
     ],
   },
   festa: {
@@ -196,11 +353,31 @@ export const TIPOS: Record<TipoEvento, DefinicaoTipo> = {
     rotulos: { localSecundario: "Segundo local (opcional)" },
     rotulosFamilia: ["Família", "Família"],
     sugestoesPresentes: [
-      { nome: "Cota da festa", valor: 100 },
-      { nome: "Bebidas", valor: 200 },
-      { nome: "Comidas e petiscos", valor: 250 },
-      { nome: "Som e iluminação", valor: 500 },
-      { nome: "Decoração", valor: 300 },
+      {
+        nome: "Cota da festa",
+        valor: 100,
+        imagem: foto(7826333),
+      },
+      {
+        nome: "Bebidas",
+        valor: 200,
+        imagem: foto(33174185),
+      },
+      {
+        nome: "Comidas e petiscos",
+        valor: 250,
+        imagem: foto(35247180),
+      },
+      {
+        nome: "Som e iluminação",
+        valor: 500,
+        imagem: foto(19133822),
+      },
+      {
+        nome: "Decoração",
+        valor: 300,
+        imagem: foto(31972320),
+      },
     ],
   },
 };

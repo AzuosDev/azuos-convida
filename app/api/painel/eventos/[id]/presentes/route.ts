@@ -40,7 +40,7 @@ export async function POST(req: Request, { params }: Contexto) {
           eventoId: params.id,
           nome: s.nome,
           valor: s.valor,
-          imagem: "",
+          imagem: s.imagem,
           cotas: null,
           ativo: true,
           ordem: ordem++,

@@ -4,13 +4,15 @@
 // navegador não deixa ler os pixels dela. Aqui os bytes voltam pelo endereço da
 // própria plataforma, e o canvas passa a enxergá-los.
 //
-// A rota é fechada: precisa de sessão e só aceita endereço do Blob — assim ela
-// não vira um buscador de URL arbitrária hospedado no nosso servidor.
+// A rota é fechada: precisa de sessão e só aceita os dois endereços que a
+// própria plataforma produz — o Vercel Blob (fotos enviadas pelo anfitrião) e
+// o CDN do Pexels (fotos das sugestões de presente). Assim ela não vira um
+// buscador de URL arbitrária hospedado no nosso servidor.
 import { NextResponse } from "next/server";
 import { ErroHttp } from "@/lib/erro";
 import { executar, exigirUsuario } from "@/lib/painel";
 
-const HOST_PERMITIDO = /(^|\.)blob\.vercel-storage\.com$/;
+const HOSTS_PERMITIDOS = [/(^|\.)blob\.vercel-storage\.com$/, /^images\.pexels\.com$/];
 const TIPOS_ACEITOS = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
 
 export async function GET(req: Request) {
@@ -24,8 +26,8 @@ export async function GET(req: Request) {
     } catch {
       throw new ErroHttp(400, "Endereço de foto inválido.");
     }
-    if (alvo.protocol !== "https:" || !HOST_PERMITIDO.test(alvo.hostname))
-      throw new ErroHttp(400, "Só dá para espelhar fotos hospedadas no Vercel Blob.");
+    if (alvo.protocol !== "https:" || !HOSTS_PERMITIDOS.some((h) => h.test(alvo.hostname)))
+      throw new ErroHttp(400, "Essa foto não está num endereço que a plataforma espelha.");
 
     const resposta = await fetch(alvo, { cache: "no-store" });
     if (!resposta.ok || !resposta.body)
