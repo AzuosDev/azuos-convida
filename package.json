@@ -8,6 +8,7 @@
     "start": "next start",
     "test": "node --import tsx --test testes/pix.test.ts testes/chavePix.test.ts testes/recebimento.test.ts testes/mercadopago.test.ts testes/rsvp.test.ts testes/planos.test.ts",
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "exemplo:dourado": "tsx --env-file-if-exists=.env.local scripts/exemplo-dourado.ts",
     "usuario": "tsx --env-file-if-exists=.env.local scripts/criarUsuario.ts",
     "admin": "tsx --env-file-if-exists=.env.local scripts/tornar-admin.ts",
     "migrar:publicacao": "tsx --env-file-if-exists=.env.local scripts/migrar-publicacao.ts",

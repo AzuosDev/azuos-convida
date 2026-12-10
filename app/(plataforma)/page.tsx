@@ -104,7 +104,7 @@ export default async function Inicio() {
                   <Icone nome="direita" />
                 </Link>
                 <a
-                  href="/talita-e-kel"
+                  href="/helena-e-rafael"
                   className={`${pa.botao} ${pa.fantasma}`}
                   target="_blank"
                   rel="noopener"
