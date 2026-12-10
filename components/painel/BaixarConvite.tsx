@@ -41,6 +41,7 @@ export default function BaixarConvite({ eventoId, slug }: { eventoId: string; sl
         backgroundColor: corDoPapel(documento),
         width: LARGURA,
         height: papel.scrollHeight,
+        fontEmbedCSS: await cssDasFontes(documento, papel),
       });
 
       const arquivo =
@@ -161,6 +162,104 @@ async function espelharFotos(documento: Document) {
           }),
     ),
   );
+}
+
+/** As fontes do tema, embutidas no arquivo como dados.
+ *
+ *  Sem isso o convite sai com outra letra: o `html-to-image` procura sozinho
+ *  quais famílias a página usa, mas a busca dele desce pelos filhos testando
+ *  `filho instanceof HTMLElement` — e, como o convite está num iframe, cada nó
+ *  de lá é de outro realm e não passa nesse teste. A varredura dele para no
+ *  `<main>`, nenhuma `@font-face` entra no arquivo e o navegador cai na fonte
+ *  de reserva (a manuscrita vira Comic Sans, a serifada vira Georgia).
+ *
+ *  Então a varredura é nossa. Entram só as famílias que o convite realmente
+ *  usa e, dentro de cada uma, só os subconjuntos que cobrem alguma letra do
+ *  texto — o convite em português não carrega o cirílico nem o grego. */
+const semAspas = (nome: string) => nome.trim().replace(/["']/g, "");
+
+async function cssDasFontes(documento: Document, raiz: HTMLElement) {
+  const vista = documento.defaultView;
+  if (!vista) return "";
+
+  const familias = new Set<string>();
+  for (const no of [raiz, ...Array.from(raiz.querySelectorAll("*"))])
+    for (const nome of vista.getComputedStyle(no).fontFamily.split(","))
+      familias.add(semAspas(nome));
+
+  const letras = new Set<number>();
+  for (const letra of raiz.textContent ?? "") letras.add(letra.codePointAt(0) as number);
+
+  const pedacos: string[] = [];
+  for (const folha of Array.from(documento.styleSheets)) {
+    let regras: CSSRuleList;
+    try {
+      regras = folha.cssRules;
+    } catch {
+      // Folha de outro domínio não se lê; o tema não tem nenhuma.
+      continue;
+    }
+    for (const regra of Array.from(regras ?? [])) {
+      if (regra.type !== vista.CSSRule.FONT_FACE_RULE) continue;
+      const estilo = (regra as CSSFontFaceRule).style;
+      if (!familias.has(semAspas(estilo.fontFamily))) continue;
+
+      const faixa = estilo.getPropertyValue("unicode-range");
+      if (!cobreAlgumaLetra(faixa, letras)) continue;
+
+      const arquivo = /url\(["']?([^"')]+\.woff2)["']?\)/i.exec(estilo.getPropertyValue("src"));
+      if (!arquivo) continue;
+
+      try {
+        const dados = await comoDataUrl(new URL(arquivo[1], folha.href ?? documento.baseURI).href);
+        pedacos.push(
+          `@font-face{font-family:${estilo.fontFamily};font-style:${estilo.fontStyle || "normal"};` +
+            `font-weight:${estilo.fontWeight || "400"};font-display:block;` +
+            `src:url(${dados}) format("woff2")${faixa ? `;unicode-range:${faixa}` : ""}}`,
+        );
+      } catch {
+        // Fonte que não baixa não trava a exportação: aquele trecho sai na reserva.
+      }
+    }
+  }
+  return pedacos.join("\n");
+}
+
+/** Vale a pena baixar este subconjunto? Só se alguma letra do convite estiver
+ *  nele. Formatos do `unicode-range`: `U+2020`, `U+0100-02ba`, `U+00??`. */
+function cobreAlgumaLetra(faixa: string, letras: Set<number>) {
+  if (!faixa) return true;
+  for (const parte of faixa.split(",")) {
+    const texto = parte.trim().toLowerCase().replace(/^u\+/, "");
+    let inicio: number;
+    let fim: number;
+    if (texto.includes("-")) {
+      const [a, b] = texto.split("-");
+      inicio = parseInt(a, 16);
+      fim = parseInt(b, 16);
+    } else if (texto.includes("?")) {
+      inicio = parseInt(texto.replace(/\?/g, "0"), 16);
+      fim = parseInt(texto.replace(/\?/g, "f"), 16);
+    } else {
+      inicio = parseInt(texto, 16);
+      fim = inicio;
+    }
+    if (Number.isNaN(inicio) || Number.isNaN(fim)) continue;
+    for (const letra of letras) if (letra >= inicio && letra <= fim) return true;
+  }
+  return false;
+}
+
+async function comoDataUrl(endereco: string) {
+  const resposta = await fetch(endereco);
+  if (!resposta.ok) throw new Error(endereco);
+  const dados = await resposta.blob();
+  return new Promise<string>((pronto, falhou) => {
+    const leitor = new FileReader();
+    leitor.onloadend = () => pronto(leitor.result as string);
+    leitor.onerror = () => falhou(new Error(endereco));
+    leitor.readAsDataURL(dados);
+  });
 }
 
 function corDoPapel(documento: Document) {
